@@ -3,6 +3,12 @@ name: Publish container
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing Git tag, for example v0.1.0'
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -19,17 +25,21 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       digest: ${{ steps.build.outputs.digest }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Resolve image version
         id: version
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           set -euo pipefail
-          version="${GITHUB_REF_NAME#v}"
-          if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
+          if [[ ! "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
             echo 'Use a tag such as v0.1.0 or v0.1.0-rc.1.'
             exit 1
           fi
-          printf 'image=ghcr.io/%s\nversion=%s\n' "${GITHUB_REPOSITORY,,}" "$version" >> "$GITHUB_OUTPUT"
+          printf 'image=ghcr.io/%s\nversion=%s\nref=refs/tags/%s\n' "${GITHUB_REPOSITORY,,}" "${TAG#v}" "$TAG" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
+        with:
+          ref: ${{ steps.version.outputs.ref }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
@@ -57,7 +67,7 @@ jobs:
             ${{ steps.version.outputs.image }}:v${{ steps.version.outputs.version }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.revision=${{ steps.checkout.outputs.commit }}
             org.opencontainers.image.version=${{ steps.version.outputs.version }}
           cache-from: type=gha,scope=containers
           cache-to: type=gha,mode=max,scope=containers
