@@ -194,6 +194,12 @@ second farmer in a private window and send a neighbor request.
 
 #### Docker и OpenID Connect
 
+Готовые образы публикуются в GHCR для `linux/amd64` и `linux/arm64`. Git-тег `v0.1.0` создаёт теги образа `0.1.0` и `v0.1.0`. Для последней стабильной версии также обновляется `latest`.
+
+```sh
+docker pull ghcr.io/maintainer64/webfarmville:latest
+```
+
 Сборка запускает сервер и русскоязычный интерфейс в одном контейнере:
 
 ```sh

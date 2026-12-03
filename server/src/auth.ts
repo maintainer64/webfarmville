@@ -59,11 +59,11 @@ export function clearSessionCookie(res: Response, secure: boolean): void {
   res.clearCookie(SESSION_COOKIE, { httpOnly: true, secure, sameSite: 'lax', path: '/' });
 }
 
-export function sessionUser(db: DB, req: Request): UserRow | undefined {
+export function sessionUser(db: DB, req: Request, now = Date.now()): UserRow | undefined {
   const token = tokenFrom(req);
   if (!token) return;
   const row = db.prepare('SELECT user_id FROM sessions WHERE token = ? AND expires_at > ?')
-    .get(token, Date.now()) as { user_id: number } | undefined;
+    .get(token, now) as { user_id: number } | undefined;
   return row && userById(db, row.user_id);
 }
 
@@ -74,10 +74,10 @@ declare module 'express-serve-static-core' {
 }
 
 /** Express middleware that requires a valid session and attaches `req.user`. */
-export function requireAuth(db: DB) {
+export function requireAuth(db: DB, clock = Date.now) {
   return (req: Request, _res: Response, next: NextFunction) => {
-    const user = sessionUser(db, req);
-    const now = Date.now();
+    const now = clock();
+    const user = sessionUser(db, req, now);
     if (!user) return next(new HttpError(401, 'Please log in'));
     if (now - user.last_seen > 60_000) db.prepare('UPDATE users SET last_seen = ? WHERE id = ?').run(now, user.id);
     req.user = user;

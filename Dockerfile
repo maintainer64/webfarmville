@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM node:24-alpine3.23 AS build
+FROM --platform=$BUILDPLATFORM node:24-alpine3.23 AS build
 WORKDIR /src
 COPY package*.json ./
 COPY client/package.json client/

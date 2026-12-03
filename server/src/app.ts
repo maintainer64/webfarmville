@@ -95,7 +95,7 @@ export function createApp(db: DB, opts: AppOptions = {}) {
     next();
   });
   app.use(express.json({ limit: '256kb' }));
-  const auth = requireAuth(db);
+  const auth = requireAuth(db, clock);
   const npcs = ensureNpcs(db, clock());
   const npcId = npcs.mayorId;
 
