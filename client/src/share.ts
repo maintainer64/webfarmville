@@ -17,10 +17,10 @@ export async function inviteLink(store: Store): Promise<string> {
 }
 
 /** The farm in the address bar's link, if any. The link is tidied away so a reload doesn't reopen it. */
-export async function readInvite(): Promise<FarmSnapshot | null> {
-  if (!location.hash.startsWith(PREFIX)) return null;
-  const code = location.hash.slice(PREFIX.length);
-  history.replaceState(null, '', location.pathname + location.search);
+export async function readInvite(hash = location.hash): Promise<FarmSnapshot | null> {
+  if (!hash.startsWith(PREFIX)) return null;
+  const code = hash.slice(PREFIX.length);
+  if (hash === location.hash) history.replaceState(null, '', location.pathname + location.search);
   const snap = await decodeFarm(code);
   if (!snap) toast("That farm link didn't come through in one piece. Ask for a fresh one!", 'error');
   return snap;

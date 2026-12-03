@@ -1,4 +1,4 @@
-import { LOCAL, api, setToken, type MePayload } from '../api';
+import { LOCAL, api, setToken, type AuthOptions, type MePayload } from '../api';
 import { pickBackup } from './backup';
 import { DECORATION_LIST, type FarmSnapshot } from '@farm/shared';
 import { artURL, hasArt, iconURL } from '../art';
@@ -51,8 +51,9 @@ function titleScenery(): HTMLElement[] {
 }
 
 /** Shows the login/register screen and resolves once the player is signed in. */
-export function showAuth(invite?: FarmSnapshot | null, options: { openId?: string } = {}): Promise<MePayload> {
+export function showAuth(invite?: FarmSnapshot | null, options: AuthOptions = {}, inviteHash = ''): Promise<MePayload> {
   return new Promise((resolve) => {
+    const passwordAllowed = LOCAL || options.password !== false;
     let mode: 'login' | 'register' = 'register';
     const user = h('input', { class: 'field', placeholder: 'Имя игрока', autocomplete: 'username', maxlength: 16 });
     const pass = h('input', {
@@ -64,7 +65,7 @@ export function showAuth(invite?: FarmSnapshot | null, options: { openId?: strin
     const error = h('div', { class: 'auth-error' });
     const currentUrl = new URL(location.href);
     if (currentUrl.searchParams.get('oidc') === 'failed') {
-      error.textContent = 'Не удалось войти через OpenID. Попробуйте ещё раз.';
+      error.textContent = 'Не удалось войти. Попробуйте ещё раз.';
       currentUrl.searchParams.delete('oidc');
       history.replaceState(null, '', currentUrl);
     }
@@ -97,22 +98,29 @@ export function showAuth(invite?: FarmSnapshot | null, options: { openId?: strin
       '📂 У меня есть резервная копия',
     );
     if (LOCAL) user.placeholder = 'Ваше имя';
+    const federated = options.openId ? h('a', {
+      class: 'btn green big',
+      href: '/api/auth/oidc/start',
+      onclick: () => {
+        if (inviteHash && invite) sessionStorage.setItem('pendingFarmInvite', inviteHash);
+      },
+    }, `Войти через ${options.openId}`) : null;
     const form = h(
       'form',
       { class: 'auth-card' },
       h('img', { class: 'auth-logo', src: iconURL('sunflower'), alt: '' }),
       h('h1', null, 'Ферма «Мидоубрук»'),
       h('p', null, LOCAL ? 'Выращивайте урожай, ухаживайте за животными и навещайте жителей. Ферма сохраняется на этом устройстве.' : 'Выращивайте урожай, ухаживайте за животными, украшайте ферму и ходите в гости к соседям.'),
-      options.openId ? h('a', { class: 'btn green big', href: '/api/auth/oidc/start' }, `Войти через ${options.openId}`) : null,
-      invite ? h('div', { class: 'auth-invite' }, `💌 ${invite.by.replace('_', ' ')} invited you to visit ${invite.name}! Start a farm of your own and we'll take you straight there.`) : null,
-      LOCAL ? null : h('div', { class: 'auth-tabs' }, tabReg, tabLogin),
-      user,
-      LOCAL ? null : pass,
+      federated,
+      invite ? h('div', { class: 'auth-invite' }, `Приглашение от ${invite.by.replace('_', ' ')}. После входа откроется ферма «${invite.name}».`) : null,
+      !LOCAL && passwordAllowed ? h('div', { class: 'auth-tabs' }, tabReg, tabLogin) : null,
+      passwordAllowed ? user : null,
+      !LOCAL && passwordAllowed ? pass : null,
       error,
-      submit,
+      passwordAllowed ? submit : null,
       LOCAL ? restore : null,
     );
-    form.addEventListener('submit', async (e) => {
+    if (passwordAllowed) form.addEventListener('submit', async (e) => {
       e.preventDefault();
       submit.disabled = true;
       error.textContent = '';
@@ -131,6 +139,6 @@ export function showAuth(invite?: FarmSnapshot | null, options: { openId?: strin
 
     const screen = h('div', { class: 'auth' }, ...titleScenery(), form);
     document.body.append(screen);
-    user.focus();
+    (passwordAllowed ? user : federated)?.focus();
   });
 }

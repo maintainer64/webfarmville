@@ -20,12 +20,13 @@ export function verifyPassword(user: UserRow, password: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export function createSession(db: DB, userId: number, now: number): string {
+export function createSession(db: DB, userId: number, now: number, federated = false): string {
   const token = randomBytes(24).toString('base64url');
-  db.prepare('INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)').run(
+  db.prepare('INSERT INTO sessions (token, user_id, expires_at, federated) VALUES (?, ?, ?, ?)').run(
     token,
     userId,
     now + SESSION_DAYS * 86_400_000,
+    Number(federated),
   );
   db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(now);
   return token;
@@ -59,12 +60,13 @@ export function clearSessionCookie(res: Response, secure: boolean): void {
   res.clearCookie(SESSION_COOKIE, { httpOnly: true, secure, sameSite: 'lax', path: '/' });
 }
 
-export function sessionUser(db: DB, req: Request, now = Date.now()): UserRow | undefined {
+export function sessionUser(db: DB, req: Request, now = Date.now(), federatedOnly = false): UserRow | undefined {
   const token = tokenFrom(req);
   if (!token) return;
-  const row = db.prepare('SELECT user_id FROM sessions WHERE token = ? AND expires_at > ?')
-    .get(token, now) as { user_id: number } | undefined;
-  return row && userById(db, row.user_id);
+  const row = db.prepare('SELECT user_id, federated FROM sessions WHERE token = ? AND expires_at > ?')
+    .get(token, now) as { user_id: number; federated: number } | undefined;
+  if (!row || (federatedOnly && !row.federated)) return;
+  return userById(db, row.user_id);
 }
 
 declare module 'express-serve-static-core' {
@@ -74,10 +76,10 @@ declare module 'express-serve-static-core' {
 }
 
 /** Express middleware that requires a valid session and attaches `req.user`. */
-export function requireAuth(db: DB, clock = Date.now) {
+export function requireAuth(db: DB, clock = Date.now, federatedOnly = false) {
   return (req: Request, _res: Response, next: NextFunction) => {
     const now = clock();
-    const user = sessionUser(db, req, now);
+    const user = sessionUser(db, req, now, federatedOnly);
     if (!user) return next(new HttpError(401, 'Please log in'));
     if (now - user.last_seen > 60_000) db.prepare('UPDATE users SET last_seen = ? WHERE id = ?').run(now, user.id);
     req.user = user;

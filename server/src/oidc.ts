@@ -8,32 +8,74 @@ import { userByName } from './repo';
 const ATTEMPT_COOKIE = 'farm_oidc';
 const ROUTE = '/api/auth/oidc';
 const ATTEMPT_MS = 10 * 60_000;
+const YANDEX_ISSUER = 'https://oauth.yandex.ru';
+
+interface Identity {
+  iss: string;
+  sub: string;
+  preferred_username?: string;
+}
 
 export interface OpenIdOptions {
   origin: string;
   label: string;
+  only?: boolean;
   discover: () => Promise<oidc.Configuration>;
+  oauthProfile?: (accessToken: string) => Promise<Identity>;
 }
 
 export function openIdFromEnv(env: NodeJS.ProcessEnv): OpenIdOptions | undefined {
   const { OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, FARM_PUBLIC_URL } = env;
-  if (!OIDC_ISSUER && !OIDC_CLIENT_ID && !OIDC_CLIENT_SECRET) return;
-  if (!OIDC_ISSUER || !OIDC_CLIENT_ID || !OIDC_CLIENT_SECRET || !FARM_PUBLIC_URL)
-    throw new Error('OIDC requires OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET and FARM_PUBLIC_URL');
-  const issuer = new URL(OIDC_ISSUER);
+  const provider = env.OIDC_PROVIDER || 'oidc';
+  const mode = env.FARM_AUTH_MODE || 'mixed';
+  if (provider !== 'oidc' && provider !== 'yandex') throw new Error('OIDC_PROVIDER must be oidc or yandex');
+  if (mode !== 'mixed' && mode !== 'federated') throw new Error('FARM_AUTH_MODE must be mixed or federated');
+  const only = mode === 'federated';
+  if (!only && provider === 'oidc' && !OIDC_ISSUER && !OIDC_CLIENT_ID && !OIDC_CLIENT_SECRET) return;
+  if (!OIDC_CLIENT_ID || !OIDC_CLIENT_SECRET || !FARM_PUBLIC_URL || (provider === 'oidc' && !OIDC_ISSUER))
+    throw new Error('Federated sign-in requires a client ID, client secret, public URL and an issuer for OpenID Connect');
+  const issuer = new URL(provider === 'yandex' ? YANDEX_ISSUER : OIDC_ISSUER!);
   const publicUrl = new URL(FARM_PUBLIC_URL);
   if (issuer.protocol !== 'https:' || publicUrl.protocol !== 'https:' || issuer.username || issuer.password ||
     issuer.search || issuer.hash || publicUrl.href !== publicUrl.origin + '/')
     throw new Error('OIDC_ISSUER must use HTTPS and FARM_PUBLIC_URL must be an HTTPS origin');
-  const authMethod = env.OIDC_TOKEN_AUTH ?? 'client_secret_basic';
+  const authMethod = env.OIDC_TOKEN_AUTH || (provider === 'yandex' ? 'client_secret_post' : 'client_secret_basic');
   if (authMethod !== 'client_secret_basic' && authMethod !== 'client_secret_post')
     throw new Error('OIDC_TOKEN_AUTH must be client_secret_basic or client_secret_post');
 
+  const clientAuth = authMethod === 'client_secret_basic' ? oidc.ClientSecretBasic() : oidc.ClientSecretPost();
+  const common = { origin: publicUrl.origin, only };
+  if (provider === 'yandex') {
+    return {
+      ...common,
+      label: env.OIDC_LABEL?.trim() || 'Яндекс ID',
+      discover: async () => {
+        const config = new oidc.Configuration({
+          issuer: YANDEX_ISSUER,
+          authorization_endpoint: YANDEX_ISSUER + '/authorize',
+          token_endpoint: YANDEX_ISSUER + '/token',
+        }, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, clientAuth);
+        config.timeout = 8;
+        return config;
+      },
+      oauthProfile: async (accessToken) => {
+        const response = await fetch('https://login.yandex.ru/info?format=json', {
+          headers: { Authorization: 'OAuth ' + accessToken },
+          redirect: 'error',
+          signal: AbortSignal.timeout(8000),
+        });
+        if (!response.ok) throw new Error('Could not load the Yandex ID profile');
+        const profile = await response.json() as { client_id?: string; id?: string; login?: string };
+        if (profile?.client_id !== OIDC_CLIENT_ID || typeof profile.id !== 'string' || !profile.id)
+          throw new Error('Invalid Yandex ID profile');
+        return { iss: YANDEX_ISSUER, sub: profile.id, preferred_username: profile.login };
+      },
+    };
+  }
   return {
-    origin: publicUrl.origin,
+    ...common,
     label: env.OIDC_LABEL?.trim() || 'OpenID Connect',
-    discover: () => oidc.discovery(issuer, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET,
-      authMethod === 'client_secret_basic' ? oidc.ClientSecretBasic() : oidc.ClientSecretPost(),
+    discover: () => oidc.discovery(issuer, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, clientAuth,
       { timeout: 8, execute: [oidc.enableNonRepudiationChecks] }),
   };
 }
@@ -76,9 +118,8 @@ export function mountOpenId(
     res.cookie(ATTEMPT_COOKIE, browserKey, { ...cookie, maxAge: ATTEMPT_MS });
     return oidc.buildAuthorizationUrl(config, {
       redirect_uri: redirectUri.href,
-      scope: 'openid profile',
+      ...(options.oauthProfile ? { scope: 'login:info' } : { scope: 'openid profile', nonce }),
       state,
-      nonce,
       code_challenge: challenge,
       code_challenge_method: 'S256',
     });
@@ -93,6 +134,7 @@ export function mountOpenId(
   });
 
   app.post(ROUTE + '/link', limit, requireAuth(db), async (req, res) => {
+    if (options.only) throw new HttpError(403, 'Account linking is unavailable');
     try {
       res.json({ url: (await begin(req, res, req.user!.id)).href });
     } catch {
@@ -111,18 +153,17 @@ export function mountOpenId(
       : undefined;
     if (!attempt) return res.redirect(303, '/?oidc=failed');
     res.clearCookie(ATTEMPT_COOKIE, cookie);
-    if (attempt.user_id !== null && sessionUser(db, req)?.id !== attempt.user_id)
+    if (attempt.user_id !== null && (options.only || sessionUser(db, req)?.id !== attempt.user_id))
       return res.redirect(303, '/?oidc=failed');
 
     try {
       const config = await configuration();
       const tokens = await oidc.authorizationCodeGrant(config, callback, {
         expectedState: attempt.state,
-        expectedNonce: attempt.nonce,
         pkceCodeVerifier: attempt.verifier,
-        idTokenExpected: true,
+        ...(options.oauthProfile ? {} : { expectedNonce: attempt.nonce, idTokenExpected: true }),
       });
-      const claims = tokens.claims();
+      const claims = options.oauthProfile ? await options.oauthProfile(tokens.access_token) : tokens.claims();
       if (!claims?.sub) return res.redirect(303, '/?oidc=failed');
       const now = Date.now();
       const token = tx(db, () => {
@@ -141,7 +182,7 @@ export function mountOpenId(
         }
         if (!identity)
           db.prepare('INSERT INTO oidc_identities VALUES (?, ?, ?)').run(claims.iss, claims.sub, userId);
-        return createSession(db, userId, now);
+        return createSession(db, userId, now, true);
       });
       setSessionCookie(res, token, secure);
       return res.redirect(303, '/');

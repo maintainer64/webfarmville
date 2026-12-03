@@ -63,7 +63,12 @@ export interface MePayload {
   openId?: string;
 }
 
-export const authOptions = () => request<{ openId?: string }>('/api/auth/options');
+export interface AuthOptions {
+  openId?: string;
+  password?: boolean;
+}
+
+export const authOptions = () => request<AuthOptions>('/api/auth/options');
 export const openIdLink = () => request<{ url: string }>('/api/auth/oidc/link', {});
 
 export interface ActionsPayload {

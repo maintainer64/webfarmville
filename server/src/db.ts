@@ -17,7 +17,8 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS sessions (
   token TEXT PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  expires_at INTEGER NOT NULL
+  expires_at INTEGER NOT NULL,
+  federated INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS farms (
   user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -83,6 +84,9 @@ export function openDb(file: string): DB {
   // Farms saved before actions were clocked.
   const cols = db.prepare('PRAGMA table_info(farms)').all() as { name: string }[];
   if (!cols.some((c) => c.name === 'last_action')) db.exec('ALTER TABLE farms ADD COLUMN last_action INTEGER NOT NULL DEFAULT 0');
+  const sessionColumns = db.prepare('PRAGMA table_info(sessions)').all() as { name: string }[];
+  if (!sessionColumns.some((column) => column.name === 'federated'))
+    db.exec('ALTER TABLE sessions ADD COLUMN federated INTEGER NOT NULL DEFAULT 0');
   return db;
 }
 

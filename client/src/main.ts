@@ -25,7 +25,7 @@ import { dailyAvailable, initPanels, showUnwrap, openBuilding, openFarmhouse, op
 import { villagerSay } from './ui/villager';
 import { initFeatures } from './features';
 
-async function signIn(invite: FarmSnapshot | null): Promise<MePayload> {
+async function signIn(invite: FarmSnapshot | null, inviteHash: string): Promise<MePayload> {
   if (!LOCAL || getToken()) {
     try {
       const me = await api.me();
@@ -39,9 +39,9 @@ async function signIn(invite: FarmSnapshot | null): Promise<MePayload> {
       }
     }
   }
+  const options = LOCAL ? {} : await authOptions();
   document.getElementById('boot')?.remove();
-  const options = LOCAL ? {} : await authOptions().catch(() => ({}));
-  return showAuth(invite, options);
+  return showAuth(invite, options, inviteHash);
 }
 
 /** Keep the game on the device so it opens fast and can be added to a home screen. */
@@ -57,8 +57,10 @@ async function start(): Promise<void> {
   await new Promise((r) => setTimeout(r, 0));
   buildArt();
   // A friend's farm link to open once we're in.
-  const invite = await readInvite();
-  const me = await signIn(invite);
+  const inviteHash = location.hash || (!LOCAL ? sessionStorage.getItem('pendingFarmInvite') : null) || '';
+  const invite = await readInvite(inviteHash);
+  const me = await signIn(invite, inviteHash);
+  if (!LOCAL) sessionStorage.removeItem('pendingFarmInvite');
   document.getElementById('boot')?.remove();
 
   const store = new Store(me);
@@ -274,5 +276,5 @@ function greetings(store: Store, feature: ReturnType<typeof featuredEvent>, open
 start().catch((err) => {
   console.error(err);
   const sub = document.querySelector('.boot-sub');
-  if (sub) sub.textContent = `Oh no! ${(err as Error).message}. Refresh to try again.`;
+  if (sub) sub.textContent = 'Не удалось загрузить ферму. Обновите страницу, чтобы попробовать ещё раз.';
 });

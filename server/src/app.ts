@@ -95,7 +95,8 @@ export function createApp(db: DB, opts: AppOptions = {}) {
     next();
   });
   app.use(express.json({ limit: '256kb' }));
-  const auth = requireAuth(db, clock);
+  const federatedOnly = opts.openId?.only === true;
+  const auth = requireAuth(db, clock, federatedOnly);
   const npcs = ensureNpcs(db, clock());
   const npcId = npcs.mayorId;
 
@@ -108,7 +109,10 @@ export function createApp(db: DB, opts: AppOptions = {}) {
 
   function mePayload(user: UserRow) {
     const farm = loadFarm(db, user.id);
-    return { user: publicUser(user), state: farm.state, rev: farm.rev, serverTime: clock(), allEvents: !!opts.allEvents, openId: opts.openId?.label };
+    return {
+      user: publicUser(user), state: farm.state, rev: farm.rev, serverTime: clock(),
+      allEvents: !!opts.allEvents, openId: federatedOnly ? undefined : opts.openId?.label,
+    };
   }
 
   function createAccount(username: string, now: number, password?: string): number {
@@ -128,10 +132,11 @@ export function createApp(db: DB, opts: AppOptions = {}) {
   // --- auth ----------------------------------------------------------------
   const limiter = rateLimit(20, 60_000);
   const secureCookie = (req: Request) => req.secure || opts.openId?.origin.startsWith('https:') === true;
-  app.get('/api/auth/options', (_req, res) => res.json({ openId: opts.openId?.label }));
+  app.get('/api/auth/options', (_req, res) => res.json({ openId: opts.openId?.label, password: !federatedOnly }));
   if (opts.openId) mountOpenId(app, db, opts.openId, createAccount);
 
   app.post('/api/auth/register', limiter, (req, res) => {
+    if (federatedOnly) throw new HttpError(403, 'Password sign-in is disabled');
     const username = str(req.body?.username, 'username').trim();
     const password = str(req.body?.password, 'password');
     if (!USERNAME_RE.test(username)) throw new HttpError(400, 'Usernames are 3-16 letters, numbers or _');
@@ -146,6 +151,7 @@ export function createApp(db: DB, opts: AppOptions = {}) {
   });
 
   app.post('/api/auth/login', limiter, (req, res) => {
+    if (federatedOnly) throw new HttpError(403, 'Password sign-in is disabled');
     const username = str(req.body?.username, 'username').trim();
     const password = str(req.body?.password, 'password');
     const user = userByName(db, username);

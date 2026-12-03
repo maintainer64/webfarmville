@@ -2,9 +2,10 @@ import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import * as oidc from 'openid-client';
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { createApp } from '../server/src/app';
 import { openDb } from '../server/src/db';
+import { openIdFromEnv } from '../server/src/oidc';
 
 const keys = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const key = { ...keys.publicKey.export({ format: 'jwk' }), kid: 'test', alg: 'RS256', use: 'sig' };
@@ -107,4 +108,67 @@ test('OpenID checks state, restores the same farm and can link an existing accou
   expect(linked.headers.get('location')).toBe('/');
   const next = await request('/api/me', { headers: { Cookie: cookie(linked, 'farm_session') } });
   expect((await next.json()).user.username).toBe('already_here');
+});
+
+test('Yandex-only sign-in uses PKCE and only accepts a profile for the configured client', async () => {
+  const openId = openIdFromEnv({
+    OIDC_PROVIDER: 'yandex', FARM_AUTH_MODE: 'federated', FARM_PUBLIC_URL: 'https://farm.example.org',
+    OIDC_CLIENT_ID: 'test-yandex-client', OIDC_CLIENT_SECRET: 'test-yandex-secret',
+  });
+  const server = createServer(createApp(db, { openId }));
+  await listen(server);
+  const actualFetch = globalThis.fetch;
+
+  let authorization: URL;
+  let profileClient = 'wrong-client';
+  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    const url = String(input);
+    if (url === 'https://oauth.yandex.ru/token') {
+      const form = new URLSearchParams(String(init?.body));
+      const challenge = createHash('sha256').update(form.get('code_verifier')!).digest('base64url');
+      expect(challenge).toBe(authorization.searchParams.get('code_challenge'));
+      expect(form.get('redirect_uri')).toBe('https://farm.example.org/api/auth/oidc/callback');
+      expect(form.get('client_id')).toBe('test-yandex-client');
+      return Response.json({ access_token: 'yandex-token', token_type: 'bearer' });
+    }
+    if (url === 'https://login.yandex.ru/info?format=json') {
+      expect(new Headers(init?.headers).get('Authorization')).toBe('OAuth yandex-token');
+      return Response.json({ client_id: profileClient, id: '12345', login: 'yandex_farmer' });
+    }
+    return actualFetch(input, init);
+  });
+  const send = (path: string, init?: RequestInit) => actualFetch(urlOf(server) + path, { ...init, redirect: 'manual' });
+  const signIn = async () => {
+    const start = await send('/api/auth/oidc/start');
+    authorization = new URL(start.headers.get('location')!);
+    expect(authorization.origin).toBe('https://oauth.yandex.ru');
+    expect(authorization.searchParams.get('code_challenge_method')).toBe('S256');
+    expect(authorization.searchParams.has('nonce')).toBe(false);
+    const redirect = '/api/auth/oidc/callback?code=yandex-code&state=' + authorization.searchParams.get('state');
+    return send(redirect, { headers: { Cookie: cookie(start, 'farm_oidc') } });
+  };
+
+  try {
+    expect(await (await send('/api/auth/options')).json()).toEqual({ openId: 'Яндекс ID', password: false });
+    for (const route of ['register', 'login']) expect((await send('/api/auth/' + route, { method: 'POST' })).status).toBe(403);
+    const old = await post('/api/auth/register', { username: 'old_farmer', password: 'some-password' });
+    const oldCookie = { Cookie: cookie(old, 'farm_session') };
+    expect((await send('/api/me', { headers: oldCookie })).status).toBe(401);
+
+    expect((await signIn()).headers.get('location')).toBe('/?oidc=failed');
+    profileClient = 'test-yandex-client';
+    const first = await signIn();
+    expect(first.headers.get('location')).toBe('/');
+    expect(first.headers.getSetCookie().find((value) => value.startsWith('farm_session='))).toContain('Secure');
+    const firstMe = await (await send('/api/me', { headers: { Cookie: cookie(first, 'farm_session') } })).json();
+    expect(firstMe.user.username).toBe('yandex_farmer');
+    expect(firstMe.openId).toBeUndefined();
+
+    const again = await signIn();
+    const current = await (await send('/api/me', { headers: { Cookie: cookie(again, 'farm_session') } })).json();
+    expect(current.user).toEqual(firstMe.user);
+  } finally {
+    fetchMock.mockRestore();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
 });
