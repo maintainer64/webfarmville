@@ -1,7 +1,8 @@
 {
-  "name": "Meadowbrook Farm",
-  "short_name": "Meadowbrook",
-  "description": "A cozy farm to grow, cook, fish and share with friends.",
+  "name": "Ферма «Мидоубрук»",
+  "short_name": "Мидоубрук",
+  "description": "Уютная ферма, где можно выращивать урожай, готовить, рыбачить и ходить в гости.",
+  "lang": "ru",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -26,7 +26,7 @@ const name = 'tour' + Math.floor(Math.random() * 1e5);
 await page.goto(url);
 await page.waitForSelector('.auth-card');
 await shot('00-auth');
-await page.fill('input[placeholder="Farmer name"]', name);
+await page.fill('input[autocomplete="username"]', name);
 await page.fill('input[type=password]', 'password1');
 await page.click('button[type=submit]');
 await page.waitForSelector('.toolbar');
@@ -71,13 +71,13 @@ const tool = (label) => async () => {
   await b.click({ force: true });
 };
 
-await panel('02-market', tool('Market'));
+await panel('02-market', tool('Рынок'));
 await panel('03-quests', round('Quests'));
 await panel('04-barn', round('Barn'));
 await panel('05-orders', round('Orders'));
 await panel('06-farmhouse', round('Farm'));
 await panel('07-collections', round('Collections'));
-await panel('08-seeds', tool('Seeds'));
+await panel('08-seeds', tool('Семена'));
 // Every other corner panel (features add their own).
 const extras = await page.evaluate(() =>
   [...document.querySelectorAll('.round-btn[aria-label]')]
@@ -126,15 +126,15 @@ for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
 // Visit a neighbor (the visit banner and the gift picker).
 await round('Neighbors')();
 await page.waitForSelector('.modal');
-await page.locator('.modal .btn', { hasText: 'Visit' }).first().click({ force: true });
+await page.locator('.modal .btn', { hasText: 'В гости' }).first().click({ force: true });
 await page.waitForSelector('.visit-banner', { state: 'visible' }).catch(() => {});
 await page.waitForTimeout(1500);
 await shot('09g-visit');
-await page.locator('.visit-banner .btn', { hasText: 'Gift' }).click({ force: true }).catch(() => {});
+await page.locator('.visit-banner .btn', { hasText: 'Подарок' }).click({ force: true }).catch(() => {});
 await page.waitForTimeout(500);
 await shot('09h-gift-picker');
 await page.keyboard.press('Escape');
-await page.locator('.visit-banner .btn', { hasText: 'Go home' }).click({ force: true }).catch(() => {});
+await page.locator('.visit-banner .btn', { hasText: 'Домой' }).click({ force: true }).catch(() => {});
 await page.waitForTimeout(1200);
 
 // The phone's tool tray and Farm Menu.
@@ -151,7 +151,7 @@ if (await page.locator('.more-tools').isVisible()) {
 }
 
 // A toast and a mode hint.
-await tool('Plow')();
+await tool('Грядки')();
 await page.waitForTimeout(250);
 await shot('10-toast');
 await page.keyboard.press('Escape');
@@ -176,7 +176,7 @@ if (!touch) {
   await page.waitForSelector('.toolbar');
   await page.waitForTimeout(900);
   await page.keyboard.press('Escape');
-  await tool('Plow')();
+  await tool('Грядки')();
   for (const [x, y] of [[11, 11], [12, 12], [10, 12], [12, 10], [13, 13]]) {
     const p = await page.evaluate(([x, y]) => window.__farm.scene().tileToScreen(x, y), [x, y]);
     await page.mouse.click(p.x, p.y);

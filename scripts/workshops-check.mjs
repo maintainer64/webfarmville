@@ -18,7 +18,7 @@ page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 const name = 'penny' + Math.floor(Math.random() * 1e5);
 await page.goto(url);
 await page.waitForSelector('.auth-card');
-await page.fill('input[placeholder="Farmer name"]', name);
+await page.fill('input[autocomplete="username"]', name);
 await page.fill('input[type=password]', 'password1');
 await page.click('button[type=submit]');
 await page.waitForSelector('.toolbar');

@@ -19,7 +19,7 @@ page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 const name = 'nursery' + Math.floor(Math.random() * 1e5);
 await page.goto(url);
 await page.waitForSelector('.auth-card');
-await page.fill('input[placeholder="Farmer name"]', name);
+await page.fill('input[autocomplete="username"]', name);
 await page.fill('input[type=password]', 'password1');
 await page.click('button[type=submit]');
 await page.waitForSelector('.toolbar');
@@ -61,9 +61,9 @@ editState((st) => {
 await reload();
 
 // 1. The Market's Babies shelf.
-await page.locator('.tool', { hasText: 'Market' }).first().click();
-await page.locator('.modal-tabs button', { hasText: 'Animals' }).click();
-await page.locator('.chip', { hasText: 'Babies' }).click();
+await page.locator('.tool', { hasText: 'Рынок' }).first().click();
+await page.locator('.modal-tabs button', { hasText: 'Животные' }).click();
+await page.locator('.chip', { hasText: 'Детёныши' }).click();
 await page.waitForTimeout(400);
 await page.screenshot({ path: `${out}/n1-shop-babies.png` });
 

@@ -1,0 +1,21 @@
+services:
+  farm:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${FARM_PORT:-3001}:3001"
+    environment:
+      FARM_PUBLIC_URL: "${FARM_PUBLIC_URL:-}"
+      OIDC_ISSUER: "${OIDC_ISSUER:-}"
+      OIDC_CLIENT_ID: "${OIDC_CLIENT_ID:-}"
+      OIDC_CLIENT_SECRET: "${OIDC_CLIENT_SECRET:-}"
+      OIDC_LABEL: "${OIDC_LABEL:-}"
+      OIDC_TOKEN_AUTH: "${OIDC_TOKEN_AUTH:-client_secret_basic}"
+    volumes:
+      - farm-data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+volumes:
+  farm-data:

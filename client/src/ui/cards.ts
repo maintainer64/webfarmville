@@ -43,12 +43,12 @@ export function card(o: CardOpts): HTMLElement {
     o.tokens
       ? h('div', { class: 'price candy' }, h('img', { class: 'ico', src: iconURL(o.tokenIcon ?? 'candy') }), fmtNum(o.tokens))
       : o.price !== undefined
-        ? h('div', { class: 'price' }, coin(), o.price === 0 ? 'Free' : fmtNum(o.price))
+        ? h('div', { class: 'price' }, coin(), o.price === 0 ? 'Бесплатно' : fmtNum(o.price))
         : null,
     ...(o.meta ?? []).map((m) => h('div', { class: 'meta' }, m)),
   );
   el.addEventListener('click', () => {
-    if (o.locked) toast(o.locked.startsWith('Lv') ? `Unlocks at level ${o.locked.slice(3)}` : o.locked, 'error');
+    if (o.locked) toast(o.locked.startsWith('Ур.') ? `Unlocks at level ${o.locked.slice(3)}` : o.locked, 'error');
     else o.onClick?.();
   });
   return el;
@@ -88,7 +88,7 @@ export function tabsBar<T extends string>(tabs: { id: T; label: string }[], acti
 export function startPlacing(def: string, name: string, source: 'shop' | 'inventory', close: () => void, baby = false): void {
   close();
   if (S?.visit) {
-    toast("You're visiting a neighbor. Head home to place things!", 'info');
+    toast('Вы в гостях. Вернитесь домой, чтобы расставить предметы.', 'info');
     return;
   }
   setTool('place', { place: { def, source, ...(baby ? { baby } : {}) } });

@@ -65,7 +65,7 @@ expect(berries - berries0 >= 6, 'the fast harvest swipe missed plots');
 expect(after.x === before.x && after.y === before.y, 'the harvest swipe moved the camera');
 
 // Seeds: a zig-zag starting on a plot plants the field but never plows the lawn around it.
-await page.evaluate(() => [...document.querySelectorAll('.tool')].find((b) => b.textContent.includes('Seeds'))?.click());
+await page.evaluate(() => [...document.querySelectorAll('.tool')].find((b) => b.textContent.includes('Семена'))?.click());
 await page.waitForSelector('.modal .card');
 await page.locator('.modal .card').first().click();
 await page.waitForTimeout(400);

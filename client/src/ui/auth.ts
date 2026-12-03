@@ -3,6 +3,7 @@ import { pickBackup } from './backup';
 import { DECORATION_LIST, type FarmSnapshot } from '@farm/shared';
 import { artURL, hasArt, iconURL } from '../art';
 import { featuredEvent } from '../events';
+import { authMessage } from '../ru';
 import { h } from '../util';
 
 /** Cute farm friends wandering across the title screen. */
@@ -50,26 +51,32 @@ function titleScenery(): HTMLElement[] {
 }
 
 /** Shows the login/register screen and resolves once the player is signed in. */
-export function showAuth(invite?: FarmSnapshot | null): Promise<MePayload> {
+export function showAuth(invite?: FarmSnapshot | null, options: { openId?: string } = {}): Promise<MePayload> {
   return new Promise((resolve) => {
     let mode: 'login' | 'register' = 'register';
-    const user = h('input', { class: 'field', placeholder: 'Farmer name', autocomplete: 'username', maxlength: 16 });
+    const user = h('input', { class: 'field', placeholder: 'Имя игрока', autocomplete: 'username', maxlength: 16 });
     const pass = h('input', {
       class: 'field',
-      placeholder: 'Password',
+      placeholder: 'Пароль',
       type: 'password',
       autocomplete: 'new-password',
     });
     const error = h('div', { class: 'auth-error' });
-    const submit = h('button', { class: 'btn green big', type: 'submit' }, 'Start my farm 🌱');
-    const tabReg = h('button', { class: 'btn tab active', type: 'button' }, 'New farmer');
-    const tabLogin = h('button', { class: 'btn tab', type: 'button' }, 'Welcome back');
+    const currentUrl = new URL(location.href);
+    if (currentUrl.searchParams.get('oidc') === 'failed') {
+      error.textContent = 'Не удалось войти через OpenID. Попробуйте ещё раз.';
+      currentUrl.searchParams.delete('oidc');
+      history.replaceState(null, '', currentUrl);
+    }
+    const submit = h('button', { class: 'btn green big', type: 'submit' }, 'Создать ферму 🌱');
+    const tabReg = h('button', { class: 'btn tab active', type: 'button' }, 'Регистрация');
+    const tabLogin = h('button', { class: 'btn tab', type: 'button' }, 'Вход');
 
     const setMode = (m: typeof mode) => {
       mode = m;
       tabReg.classList.toggle('active', m === 'register');
       tabLogin.classList.toggle('active', m === 'login');
-      submit.textContent = m === 'register' ? 'Start my farm 🌱' : 'Back to the farm 🚜';
+      submit.textContent = m === 'register' ? 'Создать ферму 🌱' : 'Вернуться на ферму 🚜';
       pass.autocomplete = m === 'register' ? 'new-password' : 'current-password';
       error.textContent = '';
     };
@@ -87,15 +94,16 @@ export function showAuth(invite?: FarmSnapshot | null): Promise<MePayload> {
             .then(() => location.reload())
             .catch((err) => (error.textContent = (err as Error).message)),
       },
-      '📂 I have a backup',
+      '📂 У меня есть резервная копия',
     );
-    if (LOCAL) user.placeholder = 'Your name';
+    if (LOCAL) user.placeholder = 'Ваше имя';
     const form = h(
       'form',
       { class: 'auth-card' },
       h('img', { class: 'auth-logo', src: iconURL('sunflower'), alt: '' }),
-      h('h1', null, 'Meadowbrook Farm'),
-      h('p', null, LOCAL ? 'Grow crops, raise animals, decorate, and visit the villagers. Your farm is saved on this device.' : 'Grow crops, raise animals, decorate, and visit your neighbors.'),
+      h('h1', null, 'Ферма «Мидоубрук»'),
+      h('p', null, LOCAL ? 'Выращивайте урожай, ухаживайте за животными и навещайте жителей. Ферма сохраняется на этом устройстве.' : 'Выращивайте урожай, ухаживайте за животными, украшайте ферму и ходите в гости к соседям.'),
+      options.openId ? h('a', { class: 'btn green big', href: '/api/auth/oidc/start' }, `Войти через ${options.openId}`) : null,
       invite ? h('div', { class: 'auth-invite' }, `💌 ${invite.by.replace('_', ' ')} invited you to visit ${invite.name}! Start a farm of your own and we'll take you straight there.`) : null,
       LOCAL ? null : h('div', { class: 'auth-tabs' }, tabReg, tabLogin),
       user,
@@ -111,11 +119,11 @@ export function showAuth(invite?: FarmSnapshot | null): Promise<MePayload> {
       try {
         const res =
           mode === 'register' ? await api.register(user.value.trim(), pass.value) : await api.login(user.value.trim(), pass.value);
-        setToken(res.token);
+        setToken(null);
         screen.remove();
         resolve(res);
       } catch (err) {
-        error.textContent = (err as Error).message;
+        error.textContent = authMessage((err as Error).message);
       } finally {
         submit.disabled = false;
       }

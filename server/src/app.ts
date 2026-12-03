@@ -23,17 +23,21 @@ import {
 } from '@farm/shared';
 import {
   USERNAME_RE,
+  clearSessionCookie,
   createSession,
   deleteSession,
   hashPassword,
   rateLimit,
   requireAuth,
+  setSessionCookie,
   tokenFrom,
+  upgradeSessionCookie,
   verifyPassword,
 } from './auth';
 import { tx, type DB } from './db';
 import { HttpError } from './errors';
 import { NPC_USERNAME, ensureNpcs, refreshNpcFarm } from './npc';
+import { mountOpenId, type OpenIdOptions } from './oidc';
 import {
   areFriends,
   giftSentToday,
@@ -54,6 +58,7 @@ export interface AppOptions {
   allEvents?: boolean;
   /** Override the clock (tests). */
   now?: () => number;
+  openId?: OpenIdOptions;
 }
 
 /** How far a client's action timestamp may differ from the server clock. */
@@ -81,6 +86,14 @@ export function createApp(db: DB, opts: AppOptions = {}) {
   const ctx = (now: number) => ({ now, allEvents: opts.allEvents });
   const app = express();
   app.set('trust proxy', 1);
+  app.use('/api', (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    const origin = req.get('origin');
+    const expected = opts.openId?.origin ?? `${req.protocol}://${req.get('host')}`;
+    if (req.method === 'POST' && origin && origin !== expected)
+      return next(new HttpError(403, 'Request must come from the farm'));
+    next();
+  });
   app.use(express.json({ limit: '256kb' }));
   const auth = requireAuth(db);
   const npcs = ensureNpcs(db, clock());
@@ -95,12 +108,28 @@ export function createApp(db: DB, opts: AppOptions = {}) {
 
   function mePayload(user: UserRow) {
     const farm = loadFarm(db, user.id);
-    return { user: publicUser(user), state: farm.state, rev: farm.rev, serverTime: clock(), allEvents: !!opts.allEvents };
+    return { user: publicUser(user), state: farm.state, rev: farm.rev, serverTime: clock(), allEvents: !!opts.allEvents, openId: opts.openId?.label };
+  }
+
+  function createAccount(username: string, now: number, password?: string): number {
+    const { hash, salt } = password === undefined ? { hash: '', salt: '' } : hashPassword(password);
+    const id = Number(db
+      .prepare('INSERT INTO users (username, pass_hash, salt, created_at, last_seen) VALUES (?, ?, ?, ?, ?)')
+      .run(username, hash, salt, now, now).lastInsertRowid);
+    insertFarm(db, id, createFarm(`${username}'s Farm`, now), now);
+    befriendNpc(id, now);
+    db.prepare('INSERT INTO gifts (from_id, to_id, item, qty, day, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(
+      npcId, id, 'tulips_pink', 1, utcDay(now), now,
+    );
+    notify(db, id, 'Mayor Maple welcomed you to the valley and sent you a housewarming gift!', now);
+    return id;
   }
 
   // --- auth ----------------------------------------------------------------
-
   const limiter = rateLimit(20, 60_000);
+  const secureCookie = (req: Request) => req.secure || opts.openId?.origin.startsWith('https:') === true;
+  app.get('/api/auth/options', (_req, res) => res.json({ openId: opts.openId?.label }));
+  if (opts.openId) mountOpenId(app, db, opts.openId, createAccount);
 
   app.post('/api/auth/register', limiter, (req, res) => {
     const username = str(req.body?.username, 'username').trim();
@@ -110,25 +139,9 @@ export function createApp(db: DB, opts: AppOptions = {}) {
     const now = clock();
     const token = tx(db, () => {
       if (userByName(db, username)) throw new HttpError(409, 'That username is taken');
-      const { hash, salt } = hashPassword(password);
-      const id = Number(
-        db
-          .prepare('INSERT INTO users (username, pass_hash, salt, created_at, last_seen) VALUES (?, ?, ?, ?, ?)')
-          .run(username, hash, salt, now, now).lastInsertRowid,
-      );
-      insertFarm(db, id, createFarm(`${username}'s Farm`, now), now);
-      befriendNpc(id, now);
-      db.prepare('INSERT INTO gifts (from_id, to_id, item, qty, day, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(
-        npcId,
-        id,
-        'tulips_pink',
-        1,
-        utcDay(now),
-        now,
-      );
-      notify(db, id, 'Mayor Maple welcomed you to the valley and sent you a housewarming gift!', now);
-      return createSession(db, id, now);
+      return createSession(db, createAccount(username, now, password), now);
     });
+    setSessionCookie(res, token, secureCookie(req));
     res.json({ token, ...mePayload(userByName(db, username)!) });
   });
 
@@ -138,18 +151,21 @@ export function createApp(db: DB, opts: AppOptions = {}) {
     const user = userByName(db, username);
     if (!user || !verifyPassword(user, password)) throw new HttpError(401, 'Wrong username or password');
     const token = createSession(db, user.id, clock());
+    setSessionCookie(res, token, secureCookie(req));
     res.json({ token, ...mePayload(user) });
   });
 
   app.post('/api/auth/logout', (req, res) => {
     const token = tokenFrom(req);
     if (token) deleteSession(db, token);
+    clearSessionCookie(res, secureCookie(req));
     res.json({ ok: true });
   });
 
   // --- own farm ------------------------------------------------------------
 
   app.get('/api/me', auth, (req, res) => {
+    upgradeSessionCookie(req, res, secureCookie(req));
     res.json(mePayload(req.user!));
   });
 

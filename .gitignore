@@ -7,3 +7,6 @@ dist/
 data/
 .DS_Store
 dist-pages/
+.env
+.env.*
+!.env.example

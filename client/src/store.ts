@@ -27,6 +27,7 @@ const SOCIAL_POLL = 15_000;
 export class Store {
   username: string;
   allEvents: boolean;
+  readonly openId?: string;
   /** Last state confirmed by the server. */
   private confirmed: FarmState;
   rev: number;
@@ -49,6 +50,7 @@ export class Store {
   constructor(me: MePayload) {
     this.username = me.user.username;
     this.allEvents = me.allEvents;
+    this.openId = me.openId;
     this.confirmed = me.state;
     this.state = me.state;
     this.rev = me.rev;

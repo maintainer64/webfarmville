@@ -5,6 +5,7 @@ import { HttpError } from './errors';
 import { userById, type UserRow } from './repo';
 
 const SESSION_DAYS = 60;
+const SESSION_COOKIE = 'farm_session';
 export const USERNAME_RE = /^[A-Za-z0-9_]{3,16}$/;
 
 export function hashPassword(password: string, salt = randomBytes(16).toString('hex')): { hash: string; salt: string } {
@@ -36,7 +37,34 @@ export function deleteSession(db: DB, token: string): void {
 
 export function tokenFrom(req: Request): string | undefined {
   const header = req.headers.authorization;
-  return header?.startsWith('Bearer ') ? header.slice(7) : undefined;
+  return readCookie(req, SESSION_COOKIE) ?? (header?.startsWith('Bearer ') ? header.slice(7) : undefined);
+}
+
+export function readCookie(req: Request, name: string): string | undefined {
+  const prefix = name + '=';
+  return req.headers.cookie?.split(';').map((value) => value.trim())
+    .find((value) => value.startsWith(prefix))?.slice(prefix.length);
+}
+
+export function setSessionCookie(res: Response, token: string, secure: boolean): void {
+  res.cookie(SESSION_COOKIE, token, { httpOnly: true, secure, sameSite: 'lax', path: '/', maxAge: SESSION_DAYS * 86_400_000 });
+}
+
+export function upgradeSessionCookie(req: Request, res: Response, secure: boolean): void {
+  const token = tokenFrom(req);
+  if (token && !readCookie(req, SESSION_COOKIE)) setSessionCookie(res, token, secure);
+}
+
+export function clearSessionCookie(res: Response, secure: boolean): void {
+  res.clearCookie(SESSION_COOKIE, { httpOnly: true, secure, sameSite: 'lax', path: '/' });
+}
+
+export function sessionUser(db: DB, req: Request): UserRow | undefined {
+  const token = tokenFrom(req);
+  if (!token) return;
+  const row = db.prepare('SELECT user_id FROM sessions WHERE token = ? AND expires_at > ?')
+    .get(token, Date.now()) as { user_id: number } | undefined;
+  return row && userById(db, row.user_id);
 }
 
 declare module 'express-serve-static-core' {
@@ -48,15 +76,8 @@ declare module 'express-serve-static-core' {
 /** Express middleware that requires a valid session and attaches `req.user`. */
 export function requireAuth(db: DB) {
   return (req: Request, _res: Response, next: NextFunction) => {
-    const token = tokenFrom(req);
-    const row = token
-      ? (db.prepare('SELECT user_id, expires_at FROM sessions WHERE token = ?').get(token) as
-          | { user_id: number; expires_at: number }
-          | undefined)
-      : undefined;
+    const user = sessionUser(db, req);
     const now = Date.now();
-    if (!row || row.expires_at < now) return next(new HttpError(401, 'Please log in'));
-    const user = userById(db, row.user_id);
     if (!user) return next(new HttpError(401, 'Please log in'));
     if (now - user.last_seen > 60_000) db.prepare('UPDATE users SET last_seen = ? WHERE id = ?').run(now, user.id);
     req.user = user;

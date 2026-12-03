@@ -152,7 +152,7 @@ async function look(page, at, w, name) {
   step(`balloon gift: mystery gifts ${gifts0} → ${gifts1}`);
 
   // The Grand decor shelf.
-  await page.evaluate(() => document.querySelector('.tool.decor, button[aria-label="Decor"]')?.click());
+  await page.evaluate(() => document.querySelector('.tool.decor, button[aria-label="Украшения"]')?.click());
   await page.waitForSelector('.decor-cat', { timeout: 5000 }).catch(() => errors.push('decor page did not open'));
   await page.locator('.decor-cat', { hasText: 'Grand' }).click();
   await page.waitForTimeout(500);

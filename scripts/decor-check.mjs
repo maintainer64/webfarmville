@@ -103,7 +103,7 @@ const summary = (page) => page.$eval('.decor-summary', (e) => e.textContent);
   expect(storedNames.some((n) => n.includes('Picket Fence')), 'the stored fence is missing from Storage');
   await page.screenshot({ path: `${out}/decor-3-storage.png` });
   await page.keyboard.press('Escape');
-  await page.evaluate(() => document.querySelector('.corner .round-btn[aria-label="Barn"]')?.click());
+  await page.evaluate(() => document.querySelector('.corner .round-btn[aria-label="Амбар"]')?.click());
   await page.waitForTimeout(400);
   const barnLink = await page.locator('.modal button:has-text("Open storage")').count();
   step(`barn points to storage: ${barnLink === 1}`);
@@ -112,7 +112,7 @@ const summary = (page) => page.$eval('.decor-summary', (e) => e.textContent);
 
   // The Market's Decor tab hands over to the page.
   await page.click('.toolbar .tool.shop');
-  await page.click('.modal-tabs .tab:has-text("Decor")');
+  await page.click('.modal-tabs .tab:has-text("Украшения")');
   await page.waitForSelector('.decor-modal');
   step('market › decor opens the Decor page');
 
@@ -127,7 +127,7 @@ const summary = (page) => page.$eval('.decor-summary', (e) => e.textContent);
 {
   const { ctx, page } = await play({ width: 390, height: 844 }, 'Pip', true);
   expect((await page.locator('.toolbar .tool.decor').count()) === 0, 'the phone dock has a Decor slot');
-  const btn = page.locator('.corner .round-btn[aria-label="Decor"]');
+  const btn = page.locator('.corner .round-btn[aria-label="Украшения"]');
   expect((await btn.count()) === 1, 'no Decor corner button on phones');
   await page.screenshot({ path: `${out}/decor-5-phone-hud.png` });
   await btn.tap();

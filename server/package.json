@@ -10,6 +10,7 @@
   "dependencies": {
     "@farm/shared": "*",
     "express": "^5.1.0",
+    "openid-client": "6.9.1",
     "tsx": "^4.20.6"
   },
   "devDependencies": {

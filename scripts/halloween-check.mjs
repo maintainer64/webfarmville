@@ -14,7 +14,7 @@ page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 await page.goto(url);
 await page.waitForSelector('.auth-card');
 await page.screenshot({ path: `${out}/h0-title.png` });
-await page.fill('input[placeholder="Farmer name"]', 'spooky' + Math.floor(Math.random() * 1e5));
+await page.fill('input[autocomplete="username"]', 'spooky' + Math.floor(Math.random() * 1e5));
 await page.fill('input[type=password]', 'password1');
 await page.click('button[type=submit]');
 await page.waitForSelector('.toolbar');
@@ -47,13 +47,13 @@ const st = await page.evaluate(() => ({
 console.log('after treat:', JSON.stringify(st));
 await page.screenshot({ path: `${out}/h2-after-treat.png` });
 
-await page.click('button[aria-label="Quests"]', { force: true });
+await page.click('button[aria-label="Задания"]', { force: true });
 await page.waitForTimeout(500);
 await page.screenshot({ path: `${out}/h3-quests.png` });
 await page.keyboard.press('Escape');
 
 await page.click('.tool.shop');
-await page.click('.modal-tabs button:has-text("Decor")');
+await page.click('.modal-tabs button:has-text("Украшения")');
 await page.waitForTimeout(800);
 await page.screenshot({ path: `${out}/h4-candy-shop.png` });
 await page.keyboard.press('Escape');

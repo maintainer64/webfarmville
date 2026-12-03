@@ -19,7 +19,7 @@ const wait = (ms) => page.waitForTimeout(ms);
 
 await page.goto(url);
 await page.waitForSelector('.auth-card');
-await page.fill('input[placeholder="Farmer name"]', 'new' + Math.floor(Math.random() * 1e5));
+await page.fill('input[autocomplete="username"]', 'new' + Math.floor(Math.random() * 1e5));
 await page.fill('input[type=password]', 'password1');
 await page.click('button[type=submit]');
 await page.waitForSelector('.toolbar');
@@ -53,11 +53,11 @@ await wait(800);
 await shot('harvested');
 
 // The quest board after the first quest.
-const quests = page.locator('.round-btn[aria-label="Quests"]').first();
+const quests = page.locator('.round-btn[aria-label="Задания"]').first();
 await quests.click({ force: true });
 await wait(600);
 await shot('quests');
-const claim = page.locator('.modal .btn', { hasText: /Claim|Collect/ }).first();
+const claim = page.locator('.modal .btn', { hasText: /Забрать|Collect/ }).first();
 if (await claim.count()) {
   await claim.click({ force: true }).catch(() => {});
   await wait(800);
@@ -67,17 +67,17 @@ await page.keyboard.press('Escape');
 await wait(300);
 
 // Plow four plots, plant six, like the quests ask.
-await tool('Plow');
+await tool('Грядки');
 await shot('plow-tool');
 for (const [x, y] of [[10, 5], [10, 6], [11, 5], [11, 6]]) await tap(x, y);
 await page.keyboard.press('Escape');
-await tool('Seeds');
+await tool('Семена');
 await wait(400);
 await shot('seeds');
 await page.keyboard.press('Escape');
 await wait(300);
-await tool('Seeds');
-await page.locator('.modal .card, .modal .seed-card, .modal button').filter({ hasText: /Strawberr/ }).first().click({ force: true }).catch(() => {});
+await tool('Семена');
+await page.locator('.modal .card, .modal .seed-card, .modal button').filter({ hasText: /Клубника/ }).first().click({ force: true }).catch(() => {});
 await wait(300);
 for (const [x, y] of [[7, 5], [8, 5], [9, 5], [10, 5], [10, 6], [11, 5]]) await tap(x, y);
 await page.keyboard.press('Escape');
@@ -85,7 +85,7 @@ await wait(500);
 await shot('planted');
 
 // The market at level 1.
-await tool('Market');
+await tool('Рынок');
 await wait(600);
 await shot('market');
 await page.keyboard.press('Escape');

@@ -5,7 +5,7 @@ import { initCooking } from './ui/cooking';
 import { initDecor } from './ui/decor';
 import { initCards } from './ui/cards';
 import './style.css';
-import { ApiError, api, getToken, setToken, type MePayload } from './api';
+import { ApiError, api, authOptions, getToken, LOCAL, setToken, type MePayload } from './api';
 import { buildArt } from './art';
 import { bus } from './bus';
 import { FarmScene } from './scenes/FarmScene';
@@ -26,9 +26,11 @@ import { villagerSay } from './ui/villager';
 import { initFeatures } from './features';
 
 async function signIn(invite: FarmSnapshot | null): Promise<MePayload> {
-  if (getToken()) {
+  if (!LOCAL || getToken()) {
     try {
-      return await api.me();
+      const me = await api.me();
+      if (!LOCAL) setToken(null);
+      return me;
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) setToken(null);
       else {
@@ -38,7 +40,8 @@ async function signIn(invite: FarmSnapshot | null): Promise<MePayload> {
     }
   }
   document.getElementById('boot')?.remove();
-  return showAuth(invite);
+  const options = LOCAL ? {} : await authOptions().catch(() => ({}));
+  return showAuth(invite, options);
 }
 
 /** Keep the game on the device so it opens fast and can be added to a home screen. */
@@ -59,6 +62,12 @@ async function start(): Promise<void> {
   document.getElementById('boot')?.remove();
 
   const store = new Store(me);
+  const currentUrl = new URL(location.href);
+  if (currentUrl.searchParams.get('oidc') === 'failed') {
+    currentUrl.searchParams.delete('oidc');
+    history.replaceState(null, '', currentUrl);
+    toast('Не удалось подключить OpenID. Попробуйте ещё раз.', 'error');
+  }
   const feature = featuredEvent(store.now(), store.allEvents);
   setPlaylist(feature?.event ?? null);
   setSfxFlavor(feature?.event ?? null);
@@ -144,7 +153,7 @@ async function start(): Promise<void> {
   store.onEvents((events) => {
     for (const e of events) {
       if (e.type === 'mystery') {
-        toast('🎁 You found a Mystery Gift! Open it from your barn.', 'good');
+        toast('🎁 Вы нашли подарок с сюрпризом. Откройте его в амбаре.', 'good');
         setTimeout(() => sfx.quest(), 100);
       } else if (e.type === 'meal') {
         toast(`🍲 Mama Marigold brought you ${nameOf(e.dish)}!`, 'good');
@@ -169,7 +178,7 @@ async function start(): Promise<void> {
   bus.on('mama', () => {
     const brag = MAMA_BRAGS[Math.floor(Math.random() * MAMA_BRAGS.length)];
     villagerSay(MAMA, brag, {
-      label: 'Visit her garden 🌻',
+      label: 'Заглянуть в сад 🌻',
       onClick: () => {
         void store.startVisit('Mama_Marigold').then(() => recenter());
       },
@@ -183,7 +192,7 @@ async function start(): Promise<void> {
       a.href = src;
       a.download = `${store.state.name.replace(/[^a-z0-9]+/gi, '-')}-postcard.png`;
       a.click();
-      toast('📸 Postcard saved!', 'good');
+      toast('📸 Открытка сохранена!', 'good');
     });
   });
   bus.on('openSeedPicker', (id) => openSeedPicker(id));
@@ -194,7 +203,7 @@ async function start(): Promise<void> {
   bus.on('questReady', (id) => {
     const q = QUESTS[id];
     if (!q) return;
-    const hush = villagerSay(q.giver, `You finished “${q.title}”! Come collect your reward, dear.`, { label: 'Claim reward', onClick: openQuests });
+    const hush = villagerSay(q.giver, `Задание «${q.title}» выполнено! Забирайте награду.`, { label: 'Забрать награду', onClick: openQuests });
     // Claimed from the quest board instead: nothing left to collect.
     const off = store.onChange(() => {
       if (!store.state.quests.active.includes(id)) {
@@ -244,19 +253,19 @@ function greetings(store: Store, feature: ReturnType<typeof featuredEvent>, open
     } catch {
       /* ignore */
     }
-    setTimeout(() => villagerSay(feature.intro.giver, feature.intro.text, { label: 'Event quests ✨', onClick: openQuests }), 1100);
+    setTimeout(() => villagerSay(feature.intro.giver, feature.intro.text, { label: 'Праздничные задания ✨', onClick: openQuests }), 1100);
   } else if (store.state.stats.harvest === undefined) {
     setTimeout(
       () =>
         villagerSay(
           'Mayor Maple',
-          `Hoo-hoo! Welcome to Meadowbrook, ${store.username}! Your strawberries are almost ripe. Tap them when they sparkle, then check your quests.`,
+          `Добро пожаловать, ${store.username}! Клубника почти созрела. Нажмите на неё, когда ягоды засияют, а затем загляните в задания.`,
         ),
       900,
     );
   } else if (dailyAvailable()) {
     setTimeout(
-      () => villagerSay('Penny', 'Good morning, neighbor! Your daily bonus is waiting at the farmhouse.', { label: 'Open farmhouse', onClick: openFarmhouse }),
+      () => villagerSay('Penny', 'Доброе утро! В доме фермера ждёт ежедневный бонус.', { label: 'Открыть дом фермера', onClick: openFarmhouse }),
       1200,
     );
   }

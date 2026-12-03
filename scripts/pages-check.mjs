@@ -50,13 +50,13 @@ step(`after reload: ${after.name}, ${after.inventory.strawberry ?? 0} strawberri
 if (after.xp !== s.xp) errors.push(`xp not saved (${s.xp} → ${after.xp})`);
 
 // Accept Mayor Maple's housewarming gift and visit her farm.
-await page.evaluate(() => document.querySelector('button[aria-label="Neighbors"]').click());
+await page.evaluate(() => document.querySelector('button[aria-label="Соседи"]').click());
 await page.waitForSelector('.modal');
 await page.waitForTimeout(600);
 await shot('3-neighbors');
-await page.locator('.modal .btn', { hasText: 'Accept' }).first().click({ force: true });
+await page.locator('.modal .btn', { hasText: 'Принять' }).first().click({ force: true });
 await page.waitForTimeout(600);
-await page.locator('.modal .btn', { hasText: 'Visit' }).first().click({ force: true });
+await page.locator('.modal .btn', { hasText: 'В гости' }).first().click({ force: true });
 await page.waitForSelector('.visit-banner', { state: 'visible' });
 await page.waitForTimeout(1500);
 const visit = await page.evaluate(() => window.__farm.store.visit && { name: window.__farm.store.visit.state.name, objects: Object.keys(window.__farm.store.visit.state.objects).length });
@@ -71,16 +71,16 @@ const helped = await page.evaluate(async () => {
 });
 step(`help earned ${helped} coins`);
 await shot('4-visit');
-await page.locator('.visit-banner .btn', { hasText: 'Go home' }).click({ force: true });
+await page.locator('.visit-banner .btn', { hasText: 'Домой' }).click({ force: true });
 await page.waitForTimeout(800);
 s = await state();
 step(`home: ${s.inventory.tulips_pink ?? 0} pink tulips, visit stat ${s.stats.visit}, help stat ${s.stats.help}`);
 
-await page.evaluate(() => document.querySelector('button[aria-label="Farm"]').click());
+await page.evaluate(() => document.querySelector('button[aria-label="Ферма"]').click());
 await page.waitForSelector('.modal');
 await page.waitForTimeout(500);
 await shot('5-farmhouse');
-step(`backup buttons: ${await page.locator('.modal .btn', { hasText: /Back up|Restore/ }).count()}`);
+step(`backup buttons: ${await page.locator('.modal .btn', { hasText: /Резервная копия|Восстановить/ }).count()}`);
 
 if (apiCalls.length) errors.push(`server calls: ${apiCalls.join(', ')}`);
 console.log(errors.length ? 'Errors:\n' + errors.join('\n') : 'No errors');

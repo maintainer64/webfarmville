@@ -60,7 +60,11 @@ export interface MePayload {
   rev: number;
   serverTime: number;
   allEvents: boolean;
+  openId?: string;
 }
+
+export const authOptions = () => request<{ openId?: string }>('/api/auth/options');
+export const openIdLink = () => request<{ url: string }>('/api/auth/oidc/link', {});
 
 export interface ActionsPayload {
   ok: boolean;

@@ -19,7 +19,7 @@ const shot = (n) => page.screenshot({ path: `${out}/${n}.png` });
 
 await page.goto(url);
 await page.waitForSelector('.auth-card');
-await page.fill('input[placeholder="Farmer name"]', name);
+await page.fill('input[autocomplete="username"]', name);
 await page.fill('input[type=password]', 'password1');
 await page.click('button[type=submit]');
 await page.waitForSelector('.toolbar');
@@ -63,7 +63,7 @@ await page.waitForTimeout(450);
 await shot('c1-found');
 console.log('have', JSON.stringify(await page.evaluate(() => window.__farm.store.state.collections.have)));
 
-await page.click('button[aria-label="Collections"]');
+await page.click('button[aria-label="Коллекции"]');
 await page.waitForSelector('.cl-set');
 await page.waitForTimeout(300);
 await shot('c2-tab');

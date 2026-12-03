@@ -192,6 +192,22 @@ second farmer in a private window and send a neighbor request.
 
 ### Production
 
+#### Docker и OpenID Connect
+
+Сборка запускает сервер и русскоязычный интерфейс в одном контейнере:
+
+```sh
+docker compose up -d --build
+```
+
+Откройте `http://localhost:3001`. Если порт занят, задайте `FARM_PORT`. Контейнер хранит фермы, аккаунты и сессии в томе `farm-data`. При миграции существующей установки перенесите базу в `/data/farm.db` из корректной резервной копии SQLite и дайте владельцу `10001:10001` доступ на запись. Для открытия игры за пределами хоста используйте HTTPS-прокси.
+
+Чтобы включить OpenID Connect, скопируйте `.env.example` в `.env` и укажите публичный HTTPS-адрес фермы в `FARM_PUBLIC_URL`, адрес провайдера в `OIDC_ISSUER`, идентификатор приложения в `OIDC_CLIENT_ID` и секрет в `OIDC_CLIENT_SECRET`. У провайдера зарегистрируйте точный адрес возврата (например, `https://farm.example.org/api/auth/oidc/callback`), разрешите Authorization Code с PKCE S256 и scopes `openid profile`. Если провайдер ожидает секрет в теле запроса, задайте `OIDC_TOKEN_AUTH=client_secret_post`.
+
+Кнопка входа появляется после настройки провайдера. Чтобы сохранить уже созданную ферму, сначала войдите привычным способом, затем откройте «Дом фермера» и нажмите «Привязать». В следующий раз вход через этот OpenID откроет ту же ферму. Пароль и OpenID можно использовать параллельно.
+
+#### Локальный запуск через Node.js
+
 ```bash
 npm run build        # builds client/dist
 npm start            # serves the API and the built client on http://localhost:3001

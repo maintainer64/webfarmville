@@ -1,23 +1,24 @@
 import { CROPS, DECORATIONS, ITEMS, TREES, ANIMALS, BUILDINGS } from '@farm/shared';
+import { itemNames } from './ru';
 
 export function fmtDuration(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));
-  if (s < 60) return `${s}s`;
+  if (s < 60) return `${s} сек.`;
   const m = Math.floor(s / 60);
-  if (m < 60) return s % 60 && m < 10 ? `${m}m ${s % 60}s` : `${m}m`;
+  if (m < 60) return s % 60 && m < 10 ? `${m} мин. ${s % 60} сек.` : `${m} мин.`;
   const h = Math.floor(m / 60);
-  if (h < 24) return m % 60 ? `${h}h ${m % 60}m` : `${h}h`;
+  if (h < 24) return m % 60 ? `${h} ч. ${m % 60} мин.` : `${h} ч.`;
   const d = Math.floor(h / 24);
-  return h % 24 ? `${d}d ${h % 24}h` : `${d}d`;
+  return h % 24 ? `${d} дн. ${h % 24} ч.` : `${d} дн.`;
 }
 
 export function fmtNum(n: number): string {
-  return n.toLocaleString('en-US');
+  return n.toLocaleString('ru-RU');
 }
 
 export function nameOf(id: string): string {
-  if (id === 'mystery_gift') return 'Mystery Gift';
   return (
+    itemNames[id] ??
     ITEMS[id]?.name ??
     DECORATIONS[id]?.name ??
     CROPS[id]?.name ??
@@ -30,10 +31,10 @@ export function nameOf(id: string): string {
 
 export function timeAgo(ts: number, now = Date.now()): string {
   const s = Math.max(0, Math.floor((now - ts) / 1000));
-  if (s < 60) return 'just now';
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-  return `${Math.floor(s / 86400)}d ago`;
+  if (s < 60) return 'только что';
+  if (s < 3600) return `${Math.floor(s / 60)} мин. назад`;
+  if (s < 86400) return `${Math.floor(s / 3600)} ч. назад`;
+  return `${Math.floor(s / 86400)} дн. назад`;
 }
 
 /** Tiny hyperscript helper for building DOM UI. */

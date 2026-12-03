@@ -1,0 +1,11 @@
+.git
+**/node_modules
+**/dist
+**/dist-pages
+**/*.db
+**/*.db-*
+data
+.env
+.env.*
+tests
+scripts

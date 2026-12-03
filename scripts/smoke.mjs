@@ -36,7 +36,7 @@ const step = (msg) => console.log(`• ${msg}`);
 await page.goto(url);
 await page.waitForSelector('.auth-card', { timeout: 30000 });
 const name = 'tester' + Math.floor(Math.random() * 100000);
-await page.fill('input[placeholder="Farmer name"]', name);
+await page.fill('input[autocomplete="username"]', name);
 await page.fill('input[type=password]', 'password1');
 await page.click('button[type=submit]');
 await page.waitForSelector('.toolbar', { timeout: 30000 });
@@ -61,21 +61,21 @@ s = await state();
 step(`eggs: ${s.inventory.egg}`);
 
 step('claim quests');
-await page.click('button[aria-label="Quests"]', { force: true });
+await page.click('button[aria-label="Задания"]', { force: true });
 await page.waitForTimeout(300);
 await shot('03-quests');
 for (const b of await page.$$('.quest .btn.gold')) await b.click({ force: true });
 await page.keyboard.press('Escape');
 
 step('plow and plant');
-await page.click('.tool:has-text("Plow")');
+await page.click('.tool:has-text("Грядки")');
 await dragTiles([
   [10, 10],
   [11, 10],
   [12, 10],
 ]);
-await page.click('.tool:has-text("Seeds")');
-await page.click('.card:has-text("Wheat")');
+await page.click('.tool:has-text("Семена")');
+await page.click('.card:has-text("Пшеница")');
 await dragTiles([
   [10, 10],
   [11, 10],
@@ -89,7 +89,7 @@ await page.keyboard.press('Escape');
 step('market');
 await page.click('.tool.shop');
 await page.waitForTimeout(200);
-await page.click('.modal-tabs button:has-text("Decor")');
+await page.click('.modal-tabs button:has-text("Украшения")');
 await page.waitForTimeout(500);
 await shot('04-shop-seasonal');
 await page.click('.decor-cat:has-text("Flowers")');
@@ -105,27 +105,27 @@ await shot('06-placed');
 
 step('orders');
 // A level 1 farm hasn't unlocked this button yet; open the panel anyway.
-await page.evaluate(() => document.querySelector('button[aria-label="Orders"]').click());
+await page.evaluate(() => document.querySelector('button[aria-label="Заказы"]').click());
 await page.waitForTimeout(400);
 await shot('06b-orders');
 await page.keyboard.press('Escape');
 
 step('barn');
-await page.click('button[aria-label="Barn"]', { force: true });
+await page.click('button[aria-label="Амбар"]', { force: true });
 await page.waitForTimeout(300);
 await shot('07-barn');
 await page.keyboard.press('Escape');
 
 step('visit Mayor Maple');
 // A level 1 farm hasn't unlocked this button yet; open the panel anyway.
-await page.evaluate(() => document.querySelector('button[aria-label="Neighbors"]').click());
+await page.evaluate(() => document.querySelector('button[aria-label="Соседи"]').click());
 await page.waitForTimeout(800);
 await shot('08-neighbors');
 // The panel re-renders live, so use a locator (which re-finds the button) rather than a handle.
-const accept = page.locator('.row button:has-text("Accept")').first();
+const accept = page.locator('.row button:has-text("Принять")').first();
 if (await accept.count()) await accept.click();
 await page.waitForTimeout(300);
-await page.click('.row:has-text("Mayor") button:has-text("Visit")');
+await page.click('.row:has-text("Mayor") button:has-text("В гости")');
 await page.waitForTimeout(1500);
 await shot('09-visit');
 const helpTargets = await page.evaluate(() => {
@@ -142,17 +142,17 @@ for (const [x, y] of helpTargets) {
 const helpsLeft = await page.evaluate(() => window.__farm.store.visit.helpsLeft);
 step(`helps left after helping: ${helpsLeft}`);
 await shot('10-helped');
-await page.click('button:has-text("Go home")');
+await page.click('button:has-text("Домой")');
 await page.waitForTimeout(800);
 
-await page.click('button[aria-label="Farm"]', { force: true });
+await page.click('button[aria-label="Ферма"]', { force: true });
 await page.waitForTimeout(300);
 await shot('11-farmhouse');
 await page.keyboard.press('Escape');
 
 await page.waitForTimeout(1000);
 s = await state();
-const server = await page.evaluate(() => fetch('/api/me', { headers: { authorization: 'Bearer ' + localStorage.getItem('farm.token') } }).then((r) => r.json()));
+const server = await page.evaluate(() => fetch('/api/me').then((r) => r.json()));
 step(`client coins ${s.coins} / server coins ${server.state.coins}; client xp ${s.xp} / server xp ${server.state.xp}`);
 if (JSON.stringify(server.state) !== JSON.stringify(s)) errors.push('client and server state differ');
 

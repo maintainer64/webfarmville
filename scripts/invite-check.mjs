@@ -41,7 +41,7 @@ await a.evaluate(() => {
   if (!store.dispatch({ type: 'buy', def: 'tulips_pink', x: 12, y: 10 })) throw new Error('could not decorate');
 });
 await a.waitForTimeout(600);
-await a.evaluate(() => document.querySelector('button[aria-label="Neighbors"]').click());
+await a.evaluate(() => document.querySelector('button[aria-label="Соседи"]').click());
 await a.waitForSelector('.invite-card');
 await a.waitForTimeout(400);
 await a.screenshot({ path: `${out}/invite-${w}-1-share.png` });
@@ -84,7 +84,7 @@ const earned = await b.evaluate(async () => {
   return store.state.coins - before;
 });
 step(`helping earned ${earned} coins`);
-await b.locator('.visit-banner .btn', { hasText: 'Go home' }).click({ force: true });
+await b.locator('.visit-banner .btn', { hasText: 'Домой' }).click({ force: true });
 await b.waitForTimeout(3000);
 step(`home greeting: ${(await b.locator('.say-text').first().textContent().catch(() => 'none'))?.slice(0, 60)}`);
 
@@ -92,7 +92,7 @@ step(`home greeting: ${(await b.locator('.say-text').first().textContent().catch
 await b.reload();
 await b.waitForSelector('.toolbar', { state: 'attached' });
 await b.waitForTimeout(1000);
-await b.evaluate(() => document.querySelector('button[aria-label="Neighbors"]').click());
+await b.evaluate(() => document.querySelector('button[aria-label="Соседи"]').click());
 await b.waitForSelector('.modal');
 await b.waitForTimeout(800);
 const names = await b.locator('.modal .row .title').allTextContents();

@@ -42,10 +42,10 @@ export function installRow(): HTMLElement {
               refresh();
             },
           },
-          '📲 Add to home screen',
+          '📲 Добавить на главный экран',
         ),
       );
-    else if (apple()) row.replaceChildren(h('div', { class: 'muted small center' }, 'Play full-screen: tap Share, then “Add to Home Screen”.'));
+    else if (apple()) row.replaceChildren(h('div', { class: 'muted small center' }, 'Чтобы играть на весь экран, нажмите «Поделиться», затем «На экран “Домой”».'));
     else row.replaceChildren();
     row.style.display = row.childElementCount ? '' : 'none';
   };

@@ -54,9 +54,9 @@ export function setupLayout(): void {
 export function forFingers(text: string): string {
   if (!isTouch()) return text;
   return text
-    .replace(/\bClick or drag\b/g, 'Tap or swipe')
-    .replace(/\bClick\b/g, 'Tap')
+    .replace(/\bClick or drag\b/g, 'Нажмите или проведите')
+    .replace(/\bClick\b/g, 'Нажмите')
     .replace(/\bclick\b/g, 'tap')
-    .replace(/\bClicking\b/g, 'Tapping')
+    .replace(/\bClicking\b/g, 'Нажатие')
     .replace(/ · (R to flip|Esc to stop|right-click or Esc to stop)/g, '');
 }

@@ -13,7 +13,7 @@ page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 
 await page.goto(`${base}?debug&hour=12`);
 await page.waitForSelector('.auth-card');
-await page.fill('input[placeholder="Farmer name"]', name);
+await page.fill('input[autocomplete="username"]', name);
 await page.fill('input[type=password]', 'password1');
 await page.click('button[type=submit]');
 await page.waitForSelector('.toolbar');

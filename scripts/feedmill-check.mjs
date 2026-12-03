@@ -19,7 +19,7 @@ page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 const name = 'feedmill' + Math.floor(Math.random() * 1e5);
 await page.goto(url);
 await page.waitForSelector('.auth-card');
-await page.fill('input[placeholder="Farmer name"]', name);
+await page.fill('input[autocomplete="username"]', name);
 await page.fill('input[type=password]', 'password1');
 await page.click('button[type=submit]');
 await page.waitForSelector('.toolbar');
@@ -61,8 +61,8 @@ editState((st) => {
 await reload();
 
 // 1. The Feed Mill in the Market.
-await page.locator('.tool', { hasText: 'Market' }).first().click();
-await page.locator('.modal-tabs button', { hasText: 'Buildings' }).click();
+await page.locator('.tool', { hasText: 'Рынок' }).first().click();
+await page.locator('.modal-tabs button', { hasText: 'Постройки' }).click();
 await page.waitForTimeout(400);
 await page.screenshot({ path: `${out}/f1-shop.png` });
 await page.keyboard.press('Escape');

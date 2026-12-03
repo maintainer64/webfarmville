@@ -17,7 +17,7 @@ const shot = (n) => page.screenshot({ path: `${out}/${n}.png` });
 
 await page.goto(url);
 await page.waitForSelector('.auth-card');
-await page.fill('input[placeholder="Farmer name"]', name);
+await page.fill('input[autocomplete="username"]', name);
 await page.fill('input[type=password]', 'password1');
 await page.click('button[type=submit]');
 await page.waitForSelector('.toolbar');
@@ -49,14 +49,14 @@ console.log('sign in barn', await page.evaluate(() => window.__farm.store.state.
 await page.locator('.catch-card button').click();
 
 // The seed shop shows stars and the discounted price.
-await page.click('button:has-text("Market")');
+await page.click('button:has-text("Рынок")');
 await page.waitForSelector('.card');
 await page.waitForTimeout(300);
 await shot('m2-seeds');
 await page.keyboard.press('Escape');
 
 // Collections -> Crop Mastery.
-await page.click('button[aria-label="Collections"]');
+await page.click('button[aria-label="Коллекции"]');
 await page.locator('.modal-tabs button', { hasText: 'Crop Mastery' }).click();
 await page.waitForSelector('.ms-card');
 await page.waitForTimeout(300);

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app';
 import { openDb } from './db';
+import { openIdFromEnv } from './oidc';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT ?? 3001);
@@ -11,7 +12,7 @@ const dbFile = process.env.FARM_DB ?? path.resolve(here, '../../data/farm.db');
 const allEvents = process.env.FARM_ALL_EVENTS === '1';
 
 const db = openDb(dbFile);
-const app = createApp(db, { allEvents });
+const app = createApp(db, { allEvents, openId: openIdFromEnv(process.env) });
 
 // In production, serve the built client from the same origin.
 const clientDist = path.resolve(here, '../../client/dist');

@@ -26,6 +26,20 @@ CREATE TABLE IF NOT EXISTS farms (
   updated_at INTEGER NOT NULL,
   last_action INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS oidc_identities (
+  issuer TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  PRIMARY KEY (issuer, subject)
+);
+CREATE TABLE IF NOT EXISTS oidc_attempts (
+  browser_key TEXT PRIMARY KEY,
+  state TEXT NOT NULL,
+  nonce TEXT NOT NULL,
+  verifier TEXT NOT NULL,
+  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  expires_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS friendships (
   requester INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   addressee INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

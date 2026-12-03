@@ -41,7 +41,7 @@ export function readyDishes(): number {
 }
 
 export function openKitchen(): void {
-  const m = openModal("Mama's Kitchen", { icon: hasArt('cook:pot') ? artURL('cook:pot') : iconURL('tomato_soup') });
+  const m = openModal('Мамина кухня', { icon: hasArt('cook:pot') ? artURL('cook:pot') : iconURL('tomato_soup') });
   const render = () => {
     m.body.replaceChildren(
       h(
@@ -52,7 +52,7 @@ export function openKitchen(): void {
           'div',
           { class: 'grow' },
           h('div', { class: 'title' }, MAMA),
-          h('div', { class: 'sub' }, '“Pick a recipe, honey! Cook it perfectly and you\'ll make two!”'),
+          h('div', { class: 'sub' }, '«Выбирай рецепт, дорогуша! Приготовишь на отлично — получишь две порции!»'),
         ),
       ),
     );
@@ -89,7 +89,7 @@ export function openKitchen(): void {
                     void cook(d);
                   },
                 },
-                ok ? 'Cook! 🍳' : 'Need ingredients',
+                ok ? 'Готовить! 🍳' : 'Не хватает ингредиентов',
               ),
         ),
       );
@@ -283,7 +283,7 @@ const STEPS: Record<CookStep, (st: Stage, dish: DishDef) => Promise<number>> = {
         h('div', { class: 'k-zone', style: { left: `${zoneStart * 100}%`, width: '14%' } }),
         h('div', { class: 'k-needle' }),
       );
-      const stop = h('button', { class: 'btn gold big k-stop' }, 'STOP! 🔥');
+      const stop = h('button', { class: 'btn gold big k-stop' }, 'СТОП! 🔥');
       st.arena.append(h('div', { class: 'k-oven' }, prop('oven', 230), prop('flame', 90, 'k-flame')), gauge, stop);
       let pos = 0;
       const needle = gauge.querySelector('.k-needle') as HTMLElement;
@@ -433,10 +433,10 @@ function rings(st: Stage, propName: string, beats: number, kind: 'crack' | 'knea
 }
 
 function verdict(score: number): string {
-  if (score >= 90) return 'Perfect! ✨';
-  if (score >= 70) return 'Great job!';
-  if (score >= 40) return 'Okay!';
-  return 'Oops!';
+  if (score >= 90) return 'Отлично! ✨';
+  if (score >= 70) return 'Молодец!';
+  if (score >= 40) return 'Хорошо!';
+  return 'Ой!';
 }
 
 async function cook(dish: DishDef): Promise<void> {
@@ -455,7 +455,7 @@ async function cook(dish: DishDef): Promise<void> {
     st.hint.textContent = forFingers(info.hint);
     st.arena.replaceChildren();
     say(st, info.cheer);
-    const go = h('div', { class: 'k-ready' }, 'Ready… Go!');
+    const go = h('div', { class: 'k-ready' }, 'На старт… Готовим!');
     st.arena.append(go);
     await wait(900);
     go.remove();
@@ -471,7 +471,7 @@ async function cook(dish: DishDef): Promise<void> {
   st.arena.replaceChildren();
   st.title.textContent = grade.label;
   st.hint.textContent = '';
-  say(st, grade.tier === 'perfect' ? "Wonderful! Even better than Mama! I'm so proud!" : grade.tier === 'oops' ? "Don't worry, honey. Mama will fix it!" : 'Mmm! That smells delicious!');
+  say(st, grade.tier === 'perfect' ? 'Чудесно! Даже лучше, чем у мамы. Горжусь тобой!' : grade.tier === 'oops' ? 'Не переживай, дорогуша. Мама всё исправит!' : 'М-м-м, как вкусно пахнет!');
   const done = S.dispatch({ type: 'cook', dish: dish.id, score });
   const stars = grade.tier === 'perfect' ? 3 : grade.tier === 'great' ? 2 : grade.tier === 'good' ? 1 : 0;
   st.arena.append(
@@ -485,7 +485,7 @@ async function cook(dish: DishDef): Promise<void> {
       h(
         'div',
         { class: 'inline', style: { justifyContent: 'center' } },
-        h('button', { class: 'btn green big', onclick: () => st.root.remove() }, 'Yummy!'),
+        h('button', { class: 'btn green big', onclick: () => st.root.remove() }, 'Вкусно!'),
         h(
           'button',
           {
@@ -495,7 +495,7 @@ async function cook(dish: DishDef): Promise<void> {
               openKitchen();
             },
           },
-          'Cook more',
+          'Приготовить ещё',
         ),
       ),
     ),
