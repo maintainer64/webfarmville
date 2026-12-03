@@ -3,7 +3,7 @@
 // connection; the hashed build files and fonts are kept once fetched. The farm
 // server (/api) is never cached.
 const CACHE = 'meadowbrook-v1';
-const SHELL = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon-64.png'];
+const SHELL = ['./', 'favicon.ico', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon-64.png'];
 
 // The shell, plus the build files the page links to, so the very first visit is enough to play offline.
 async function precache() {

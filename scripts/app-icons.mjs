@@ -108,6 +108,16 @@ try {
   }, ICONS);
   fs.mkdirSync(outDir, { recursive: true });
   for (const [name, url] of out) fs.writeFileSync(path.join(outDir, name), Buffer.from(url.split(',')[1], 'base64'));
+  const favicon = fs.readFileSync(path.join(outDir, 'favicon-64.png'));
+  const icoHeader = Buffer.alloc(22);
+  icoHeader.writeUInt16LE(1, 2); // ICO format
+  icoHeader.writeUInt16LE(1, 4); // One image
+  icoHeader[6] = icoHeader[7] = 64;
+  icoHeader.writeUInt16LE(1, 10); // Color planes
+  icoHeader.writeUInt16LE(32, 12);
+  icoHeader.writeUInt32LE(favicon.length, 14);
+  icoHeader.writeUInt32LE(icoHeader.length, 18);
+  fs.writeFileSync(path.join(outDir, '../favicon.ico'), Buffer.concat([icoHeader, favicon]));
   console.log('Wrote', out.map(([n]) => n).join(', '));
   if (process.argv[2]) {
     await page.setContent(
