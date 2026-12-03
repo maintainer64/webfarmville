@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 // Feeding animals on the client: tap a hungry grown-up to feed it (babies are
 // fed by the nursery module when they're napping), crumbs and a bonus float
 // when it pays off, and a "feed everyone" button in the Feed Mill's panel.
@@ -81,7 +82,7 @@ function renderMillSection(body: HTMLElement, b: BuildingObject): void {
   const list = hungry();
   const have = feedCount(S.state);
   body.append(
-    h('div', { class: 'section-title' }, 'Feeding time'),
+    h('div', { class: 'section-title' }, tr('Время кормления', 'Feeding time')),
     h(
       'div',
       { class: 'fm-feed' },

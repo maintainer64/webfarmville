@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 // The Decor page: every decoration in the game, with a shelf for the ones in
 // storage. There are hundreds, so it has a search box, a category rail,
 // sorting and a couple of filters. The page remembers where you were, so
@@ -35,11 +36,11 @@ type Cat = DecoCategory | 'all' | 'rewards';
 type Sort = 'featured' | 'cheap' | 'pricey' | 'charm' | 'name';
 
 const SORTS: { id: Sort; label: string }[] = [
-  { id: 'featured', label: 'Featured' },
-  { id: 'cheap', label: 'Price: low to high' },
-  { id: 'pricey', label: 'Price: high to low' },
-  { id: 'charm', label: 'Most charm' },
-  { id: 'name', label: 'A to Z' },
+  { id: 'featured', label: tr('Избранное', 'Featured') },
+  { id: 'cheap', label: tr('Сначала дешевле', 'Price: low to high') },
+  { id: 'pricey', label: tr('Сначала дороже', 'Price: high to low') },
+  { id: 'charm', label: tr('По уюту', 'Most charm') },
+  { id: 'name', label: tr('По алфавиту', 'A to Z') },
 ];
 
 /** Where you were last time (kept for the session). */
@@ -63,8 +64,8 @@ const forSale = DECORATION_LIST.filter((d) => !d.reward);
 const rewards = DECORATION_LIST.filter((d) => d.reward);
 
 function catName(c: Cat): string {
-  if (c === 'all') return 'Всё';
-  if (c === 'rewards') return 'Награды';
+  if (c === 'all') return tr('Всё', 'All');
+  if (c === 'rewards') return tr('Награды', 'Rewards');
   return DECO_CATEGORIES.find((x) => x.id === c)!.name;
 }
 
@@ -192,11 +193,11 @@ export function openDecor(opts: { tab?: Tab; cat?: Cat; q?: string } = {}): void
     };
     return { b, paint };
   };
-  const shopTab = tabBtn('shop', () => '🛍️ Магазин');
+  const shopTab = tabBtn('shop', () => tr('🛍️ Магазин', '🛍️ Shop'));
   const storeTab = tabBtn('storage', () => `📦 Storage${storedCount() ? ` (${fmtNum(storedCount())})` : ''}`);
   const tabs = h('div', { class: 'modal-tabs' }, shopTab.b, storeTab.b);
 
-  const m = openModal('Украшения', { tabs, icon: artURL('ui:decor'), onClose: () => off() });
+  const m = openModal(tr('Украшения', 'Decorations'), { tabs, icon: artURL('ui:decor'), onClose: () => off() });
   m.el.classList.add('decor-modal');
   m.body.classList.add('decor-body');
 
@@ -206,11 +207,11 @@ export function openDecor(opts: { tab?: Tab; cat?: Cat; q?: string } = {}): void
   const search = h('input', {
     class: 'decor-search',
     type: 'search',
-    placeholder: 'Search decorations…',
+    placeholder: tr('Поиск украшений…', 'Search decorations…'),
     value: view.q,
-    'aria-label': 'Search decorations',
+    'aria-label': tr('Найти украшение', 'Search decorations'),
   }) as HTMLInputElement;
-  const clear = h('button', { class: 'decor-clear', 'aria-label': 'Clear search', onclick: () => ((search.value = ''), search.dispatchEvent(new Event('input')), search.focus()) }, '✕');
+  const clear = h('button', { class: 'decor-clear', 'aria-label': tr('Очистить поиск', 'Clear search'), onclick: () => ((search.value = ''), search.dispatchEvent(new Event('input')), search.focus()) }, '✕');
   const sort = h(
     'select',
     { class: 'decor-sort', 'aria-label': 'Sort' },
@@ -220,8 +221,8 @@ export function openDecor(opts: { tab?: Tab; cat?: Cat; q?: string } = {}): void
     const b = h('button', { class: 'chip', onclick: () => ((view[key] = !view[key]), reshelve()) }, label);
     return { b, paint: () => b.classList.toggle('active', view[key]) };
   };
-  const afford = toggle('afford', '🪙 Хватает монет');
-  const fresh = toggle('fresh', '✨ Ещё нет в коллекции');
+  const afford = toggle('afford', tr('🪙 Хватает монет', '🪙 Affordable'));
+  const fresh = toggle('fresh', tr('✨ Ещё нет в коллекции', '✨ Uncollected'));
   const summary = h('div', { class: 'decor-summary' });
   const tools = h(
     'div',
@@ -293,7 +294,7 @@ export function openDecor(opts: { tab?: Tab; cat?: Cat; q?: string } = {}): void
       rail.append(
         h(
           'div',
-          { class: 'decor-collected', title: 'Kinds of decoration you own, out on the farm or in storage' },
+          { class: 'decor-collected', title: tr('Виды украшений на ферме и складе', 'Kinds of decoration you own, out on the farm or in storage') },
           h('b', null, `${have} / ${DECORATION_LIST.length}`),
           h('span', null, 'collected'),
           h('div', { class: 'decor-bar' }, h('i', { style: { width: `${(have / DECORATION_LIST.length) * 100}%` } })),
@@ -315,7 +316,7 @@ export function openDecor(opts: { tab?: Tab; cat?: Cat; q?: string } = {}): void
       shown += n;
       depth = Math.max(depth, shown);
       if (shown < defs.length) {
-        const sentinel = h('div', { class: 'decor-more' }, 'Ещё…');
+        const sentinel = h('div', { class: 'decor-more' }, tr('Ещё…', 'More…'));
         grid.after(sentinel);
         const io: IntersectionObserver = new IntersectionObserver(
           (es) => {
@@ -345,7 +346,7 @@ export function openDecor(opts: { tab?: Tab; cat?: Cat; q?: string } = {}): void
       }
       depth = Math.max(depth, drawn);
       if (next < sections.length) {
-        const sentinel = h('div', { class: 'decor-more' }, 'Ещё…');
+        const sentinel = h('div', { class: 'decor-more' }, tr('Ещё…', 'More…'));
         results.append(sentinel);
         const io: IntersectionObserver = new IntersectionObserver(
           (es) => {
@@ -373,7 +374,7 @@ export function openDecor(opts: { tab?: Tab; cat?: Cat; q?: string } = {}): void
         charm: d.charm,
         owned: n,
         cls: n ? 'earned' : 'unearned',
-        meta: [n ? (inBox ? forFingers('На складе · нажмите, чтобы поставить') : '✓ Получено') : `🏆 ${d.reward}`],
+        meta: [n ? (inBox ? forFingers(tr('На складе · нажмите, чтобы поставить', 'In storage · tap to place')) : tr('✓ Получено', '✓ Collected')) : `🏆 ${d.reward}`],
         onClick: () =>
           inBox
             ? startPlacing(d.id, d.name, 'inventory', m.close)
@@ -404,7 +405,7 @@ export function openDecor(opts: { tab?: Tab; cat?: Cat; q?: string } = {}): void
     const items = shopItems(cat, owned);
     summary.textContent = `${catName(cat)} · ${items.length} ${items.length === 1 ? 'decoration' : 'decorations'}${view.q ? ` matching “${view.q}”` : ''}`;
     if (!items.length) {
-      results.append(h('div', { class: 'empty' }, view.q || view.afford || view.fresh ? 'Ничего не найдено. Попробуйте сбросить фильтр! 🌼' : 'Здесь пока пусто.'));
+      results.append(h('div', { class: 'empty' }, view.q || view.afford || view.fresh ? tr('Ничего не найдено. Попробуйте сбросить фильтр! 🌼', 'No results. Try clearing the filters! 🌼') : tr('Здесь пока пусто.', 'Nothing here yet.')));
       return;
     }
     // The seasonal shelf is grouped by festival, running ones first, with their token shops.
@@ -422,7 +423,7 @@ export function openDecor(opts: { tab?: Tab; cat?: Cat; q?: string } = {}): void
             'div',
             { class: 'event-banner', style: { background: on ? ev.color : '#b9a993' } },
             h('span', null, `${on ? '🎉' : '🔒'} ${ev.name}`),
-            h('span', null, on ? 'Уже доступно!' : eventReturn(ev)),
+            h('span', null, on ? tr('Уже доступно!', 'Available now!') : eventReturn(ev)),
           ),
         );
         const evItems = items.filter((x) => x.event === evId).sort((a, b) => Number(!!b.tokens) - Number(!!a.tokens));
@@ -454,12 +455,12 @@ export function openDecor(opts: { tab?: Tab; cat?: Cat; q?: string } = {}): void
         h(
           'div',
           { class: 'decor-tidy' },
-          h('span', null, '🏰 Большие постройки возводятся поэтапно в разделе «Большие проекты».'),
-          h('button', { class: 'btn small gold', onclick: () => (m.close(), openGrand()) }, 'Большие проекты'),
+          h('span', null, tr('🏰 Большие постройки возводятся поэтапно в разделе «Большие проекты».', '🏰 Build landmarks in stages from Grand Projects.')),
+          h('button', { class: 'btn small gold', onclick: () => (m.close(), openGrand()) }, tr('Большие проекты', 'Grand Projects')),
         ),
       );
     if (cat === 'rewards' && !view.q)
-      results.append(h('div', { class: 'nu-hint' }, '🏆 Награды можно получить за коллекции, мастерство, ярмарку и дружбу с соседями.'));
+      results.append(h('div', { class: 'nu-hint' }, tr('🏆 Награды можно получить за коллекции, мастерство, ярмарку и дружбу с соседями.', '🏆 Earn rewards from collections, mastery, the fair, and friendships.')));
     lazyGrid(items, (d) => shopCard(d, owned), results);
   }
 
@@ -480,12 +481,12 @@ export function openDecor(opts: { tab?: Tab; cat?: Cat; q?: string } = {}): void
       h(
         'div',
         { class: 'decor-tidy' },
-        h('span', null, forFingers('📦 Здесь хранятся убранные украшения. Нажмите на украшение, чтобы поставить его обратно.')),
-        h('button', { class: 'btn small', onclick: () => (m.close(), setTool('store'), toast(forFingers('Нажмите на украшение, чтобы убрать его на склад.'), 'info')) }, '📦 Убрать на склад'),
+        h('span', null, forFingers(tr('📦 Здесь хранятся убранные украшения. Нажмите на украшение, чтобы поставить его обратно.', '📦 Stored decorations appear here. Tap one to place it on your farm.'))),
+        h('button', { class: 'btn small', onclick: () => (m.close(), setTool('store'), toast(forFingers(tr('Нажмите на украшение, чтобы убрать его на склад.', 'Tap a decoration to put it in storage.')), 'info')) }, tr('📦 Убрать на склад', '📦 Store')),
       ),
     );
     if (!defs.length) {
-      results.append(h('div', { class: 'empty' }, view.q ? 'На складе ничего не найдено. 🌼' : 'Склад пуст. Все украшения стоят на ферме! 🏡'));
+      results.append(h('div', { class: 'empty' }, view.q ? tr('На складе ничего не найдено. 🌼', 'No matching decorations in storage. 🌼') : tr('Склад пуст. Все украшения стоят на ферме! 🏡', 'Storage is empty. All your decorations are on the farm! 🏡')));
       return;
     }
     lazyGrid(
@@ -496,7 +497,7 @@ export function openDecor(opts: { tab?: Tab; cat?: Cat; q?: string } = {}): void
           name: d.name,
           charm: d.charm,
           owned: qty.get(d.id),
-          meta: [forFingers('Нажмите, чтобы поставить')],
+          meta: [forFingers(tr('Нажмите, чтобы поставить', 'Tap to place'))],
           onClick: () => startPlacing(d.id, d.name, 'inventory', m.close),
         }),
       results,

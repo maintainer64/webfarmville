@@ -8,7 +8,7 @@ import { GameError, applyAction, farmFromSnapshot, type Action, type FarmSnapsho
 import { ApiError, api, setToken, type MePayload, type SocialPayload, type VisitPayload } from './api';
 
 export interface Visit {
-  owner: { username: string; isNpc: boolean };
+  owner: MePayload['user'];
   state: FarmState;
   helpsLeft: number;
   giftSent: boolean;
@@ -26,8 +26,8 @@ const SOCIAL_POLL = 15_000;
 
 export class Store {
   username: string;
+  readonly displayName: string;
   allEvents: boolean;
-  readonly openId?: string;
   /** Last state confirmed by the server. */
   private confirmed: FarmState;
   rev: number;
@@ -49,8 +49,8 @@ export class Store {
 
   constructor(me: MePayload) {
     this.username = me.user.username;
+    this.displayName = me.user.displayName ?? me.user.username;
     this.allEvents = me.allEvents;
-    this.openId = me.openId;
     this.confirmed = me.state;
     this.state = me.state;
     this.rev = me.rev;
@@ -210,6 +210,11 @@ export class Store {
       }
     }
     if (this.pending.length) this.scheduleFlush();
+  }
+
+  async saveBeforeReload(): Promise<boolean> {
+    await this.flush();
+    return !this.inflight.length && !this.pending.length;
   }
 
   /** Replace our confirmed state with one the server sent from another endpoint. */

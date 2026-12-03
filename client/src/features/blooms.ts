@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 // Flower cross-breeding on the client: tap a tulip or rose with the hand tool
 // to water it, watch new flowers sprout beside their parents, and keep track
 // of every hybrid (with villagers' hints for the ones still to find) in the
@@ -151,7 +152,7 @@ function countdown(ms: number): string {
 
 function openAlbum(): void {
   let off = () => {};
-  const m = openModal('Flower Album', { icon: hasArt('icon:blooms') ? artURL('icon:blooms') : undefined, onClose: () => off() });
+  const m = openModal(tr('Альбом цветов', 'Flower Album'), { icon: hasArt('icon:blooms') ? artURL('icon:blooms') : undefined, onClose: () => off() });
   const render = () => {
     const st = S.state;
     const now = S.now();
@@ -249,7 +250,7 @@ function showHybrid(id: string): void {
       h('div', { class: 'catch-name' }, nameOfBloom(id)),
       h('div', { class: 'catch-note' }, r ? `Your ${nameOfBloom(r.a)} and ${nameOfBloom(r.b)} cross-pollinated into something brand new!` : 'Something brand new sprouted!'),
       h('div', { class: 'catch-note' }, `It's been added to your Flower Album (${hybridsFound(S.state).length} / ${HYBRIDS.length}).`),
-      h('button', { class: 'btn green', onclick: () => m.close() }, 'How lovely! 🌸'),
+      h('button', { class: 'btn green', onclick: () => m.close() }, tr('Как красиво! 🌸', 'How lovely! 🌸')),
     ),
   );
 }

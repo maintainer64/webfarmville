@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 // The browser-only backend (the GitHub Pages build): the same `api` the
 // server offers, but the farm is saved on this device and the villagers'
 // farms are built right here. The game rules are the shared ones, so a farm
@@ -198,33 +199,31 @@ const resolve = <T>(fn: () => T): Promise<T> => {
   }
 };
 
+export function createLocalFarm(username: string): Promise<MePayload> {
+  return resolve(() => {
+    const name = username.trim();
+    if (name.length < 2 || name.length > 16) throw new ApiError(400, tr('Имя должно содержать от 2 до 16 символов.', 'Choose a name from 2 to 16 characters long.'));
+    const now = Date.now();
+    const s: LocalSave = {
+      v: 1,
+      username: name,
+      state: createFarm(tr(`Ферма · ${name}`, `${name}'s Farm`), now),
+      rev: 1,
+      helps: { day: utcDay(now), used: {} },
+      giftsSent: {},
+      inbox: [],
+      notifications: [],
+      nextId: 1,
+    };
+    s.inbox.push({ id: s.nextId++, item: 'tulips_pink', qty: 1, from: NPC_USERNAME, createdAt: now });
+    notify(s, 'Mayor Maple welcomed you to the valley and sent you a housewarming gift!', now);
+    write(s);
+    persist();
+    return mePayload(s);
+  });
+}
+
 export const localApi = {
-  register: (username: string, _password?: string) =>
-    resolve(() => {
-      const name = username.trim();
-      if (name.length < 2 || name.length > 16) throw new ApiError(400, 'Farmer names are 2-16 characters');
-      const now = Date.now();
-      const s: LocalSave = {
-        v: 1,
-        username: name,
-        state: createFarm(`${name}'s Farm`, now),
-        rev: 1,
-        helps: { day: utcDay(now), used: {} },
-        giftsSent: {},
-        inbox: [],
-        notifications: [],
-        nextId: 1,
-      };
-      s.inbox.push({ id: s.nextId++, item: 'tulips_pink', qty: 1, from: NPC_USERNAME, createdAt: now });
-      notify(s, 'Mayor Maple welcomed you to the valley and sent you a housewarming gift!', now);
-      write(s);
-      persist();
-      return { token: 'local', ...mePayload(s) };
-    }),
-  login: (_username: string, _password: string) =>
-    resolve<MePayload & { token: string }>(() => {
-      throw new ApiError(400, 'This farm lives on your device: no password needed');
-    }),
   logout: () => resolve(() => ({ ok: true as const })),
   me: () => resolve(() => mePayload(load())),
 

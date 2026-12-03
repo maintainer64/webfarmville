@@ -1,10 +1,12 @@
-import { LOCAL, api, setToken, type AuthOptions, type MePayload } from '../api';
+import { LOCAL, type AuthOptions, type MePayload } from '../api';
+import { createLocalFarm } from '../local';
 import { pickBackup } from './backup';
 import { DECORATION_LIST, type FarmSnapshot } from '@farm/shared';
 import { artURL, hasArt, iconURL } from '../art';
 import { featuredEvent } from '../events';
-import { authMessage } from '../ru';
 import { h } from '../util';
+import { tr } from '../i18n';
+import { languagePicker } from './language';
 
 /** Cute farm friends wandering across the title screen. */
 function titleScenery(): HTMLElement[] {
@@ -50,95 +52,73 @@ function titleScenery(): HTMLElement[] {
   return out;
 }
 
-/** Shows the login/register screen and resolves once the player is signed in. */
-export function showAuth(invite?: FarmSnapshot | null, options: AuthOptions = {}, inviteHash = ''): Promise<MePayload> {
+export function showAuth(invite: FarmSnapshot | null, options: AuthOptions, inviteHash: string): Promise<MePayload> {
   return new Promise((resolve) => {
-    const passwordAllowed = LOCAL || options.password === true;
-    let mode: 'login' | 'register' = 'register';
-    const user = h('input', { class: 'field', placeholder: 'Имя игрока', autocomplete: 'username', maxlength: 16 });
-    const pass = h('input', {
-      class: 'field',
-      placeholder: 'Пароль',
-      type: 'password',
-      autocomplete: 'new-password',
+    const card = h(
+      LOCAL ? 'form' : 'div',
+      { class: 'auth-card' },
+      h('img', { class: 'auth-logo', src: iconURL('sunflower'), alt: '' }),
+      h('h1', null, tr('Ферма «Мидоубрук»', 'Meadowbrook Farm')),
+      h('p', null, LOCAL
+        ? tr('Выращивайте урожай и ухаживайте за животными. Ферма сохраняется на этом устройстве.', 'Grow crops and raise animals. Your farm is saved on this device.')
+        : tr('Выращивайте урожай, ухаживайте за животными, украшайте ферму и ходите в гости к соседям.', 'Grow crops, raise animals, decorate your farm, and visit your neighbors.')),
+      invite ? h('div', { class: 'auth-invite' }, tr(`Приглашение от ${invite.by.replace('_', ' ')} на ферму «${invite.name}».`, `${invite.by.replace('_', ' ')} invited you to visit ${invite.name}.`)) : null,
+    );
+    const screen = h('div', { class: 'auth' }, ...titleScenery(), card);
+    document.body.append(screen);
+    const picker = languagePicker(() => {
+      if (invite && inviteHash) history.replaceState(null, '', location.pathname + location.search + inviteHash);
+      return true;
     });
-    const error = h('div', { class: 'auth-error' });
+    const error = h('div', { class: 'auth-error', role: 'status' });
+    if (LOCAL) {
+      const nameLabel = tr('Ваше имя', 'Your name');
+      const name = h('input', { class: 'field', placeholder: nameLabel, 'aria-label': nameLabel, maxlength: 16 });
+      const submit = h('button', { class: 'btn green big', type: 'submit' }, tr('Создать ферму', 'Start your farm'));
+      const restore = h('button', {
+        class: 'btn ghost small',
+        type: 'button',
+        onclick: () => pickBackup().then(() => location.reload())
+          .catch((err: Error) => { error.textContent = err.message; }),
+      }, tr('📂 Восстановить из копии', '📂 Restore from backup'));
+      card.append(name, error, submit, restore, picker);
+      card.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        submit.disabled = true;
+        error.textContent = '';
+        try {
+          const me = await createLocalFarm(name.value);
+          screen.remove();
+          resolve(me);
+        } catch (err) {
+          error.textContent = (err as Error).message;
+        } finally {
+          submit.disabled = false;
+        }
+      });
+      name.focus();
+      return;
+    }
+
     const currentUrl = new URL(location.href);
     if (currentUrl.searchParams.get('oidc') === 'failed') {
-      error.textContent = 'Не удалось войти. Попробуйте ещё раз.';
+      error.textContent = tr('Не удалось войти. Попробуйте ещё раз.', 'Unable to sign in. Please try again.');
       currentUrl.searchParams.delete('oidc');
       history.replaceState(null, '', currentUrl);
     }
-    const submit = h('button', { class: 'btn green big', type: 'submit' }, 'Создать ферму 🌱');
-    const tabReg = h('button', { class: 'btn tab active', type: 'button' }, 'Регистрация');
-    const tabLogin = h('button', { class: 'btn tab', type: 'button' }, 'Вход');
-
-    const setMode = (m: typeof mode) => {
-      mode = m;
-      tabReg.classList.toggle('active', m === 'register');
-      tabLogin.classList.toggle('active', m === 'login');
-      submit.textContent = m === 'register' ? 'Создать ферму 🌱' : 'Вернуться на ферму 🚜';
-      pass.autocomplete = m === 'register' ? 'new-password' : 'current-password';
-      error.textContent = '';
-    };
-    tabReg.onclick = () => setMode('register');
-    tabLogin.onclick = () => setMode('login');
-
-    // The browser-only build keeps the farm on this device: just a name, no password.
-    const restore = h(
-      'button',
-      {
-        class: 'btn ghost small',
-        type: 'button',
-        onclick: () =>
-          pickBackup()
-            .then(() => location.reload())
-            .catch((err) => (error.textContent = (err as Error).message)),
-      },
-      '📂 У меня есть резервная копия',
-    );
-    if (LOCAL) user.placeholder = 'Ваше имя';
-    const federated = options.openId ? h('a', {
+    if (!options.openId) {
+      error.textContent = tr('Вход на ферму пока не настроен.', 'Farm sign-in has not been configured.');
+      card.append(error, picker);
+      return;
+    }
+    const signIn = h('a', {
       class: 'btn green big',
       href: '/api/auth/oidc/start',
       onclick: () => {
         if (inviteHash && invite) sessionStorage.setItem('pendingFarmInvite', inviteHash);
       },
-    }, `Войти через ${options.openId}`) : null;
-    const form = h(
-      'form',
-      { class: 'auth-card' },
-      h('img', { class: 'auth-logo', src: iconURL('sunflower'), alt: '' }),
-      h('h1', null, 'Ферма «Мидоубрук»'),
-      h('p', null, LOCAL ? 'Выращивайте урожай, ухаживайте за животными и навещайте жителей. Ферма сохраняется на этом устройстве.' : 'Выращивайте урожай, ухаживайте за животными, украшайте ферму и ходите в гости к соседям.'),
-      federated,
-      invite ? h('div', { class: 'auth-invite' }, `Приглашение от ${invite.by.replace('_', ' ')}. После входа откроется ферма «${invite.name}».`) : null,
-      !LOCAL && passwordAllowed ? h('div', { class: 'auth-tabs' }, tabReg, tabLogin) : null,
-      passwordAllowed ? user : null,
-      !LOCAL && passwordAllowed ? pass : null,
-      error,
-      passwordAllowed ? submit : null,
-      LOCAL ? restore : null,
-    );
-    if (passwordAllowed) form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      submit.disabled = true;
-      error.textContent = '';
-      try {
-        const res =
-          mode === 'register' ? await api.register(user.value.trim(), pass.value) : await api.login(user.value.trim(), pass.value);
-        setToken(null);
-        screen.remove();
-        resolve(res);
-      } catch (err) {
-        error.textContent = authMessage((err as Error).message);
-      } finally {
-        submit.disabled = false;
-      }
-    });
-
-    const screen = h('div', { class: 'auth' }, ...titleScenery(), form);
-    document.body.append(screen);
-    (passwordAllowed ? user : federated)?.focus();
+    }, tr(`Войти через ${options.openId}`, `Sign in with ${options.openId === 'Яндекс ID' ? 'Yandex ID' : options.openId}`));
+    card.append(signIn, error, picker);
+    signIn.focus();
   });
 }

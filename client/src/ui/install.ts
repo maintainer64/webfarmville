@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 // "Add to home screen" for phones: a button in the Farm Menu when the browser
 // offers to install the game, or a how-to note on iPhones and iPads (Safari
 // has no install prompt). Nothing shows once the game runs from the home screen.
@@ -42,10 +43,10 @@ export function installRow(): HTMLElement {
               refresh();
             },
           },
-          '📲 Добавить на главный экран',
+          tr('📲 Добавить на главный экран', '📲 Add to Home Screen'),
         ),
       );
-    else if (apple()) row.replaceChildren(h('div', { class: 'muted small center' }, 'Чтобы играть на весь экран, нажмите «Поделиться», затем «На экран “Домой”».'));
+    else if (apple()) row.replaceChildren(h('div', { class: 'muted small center' }, tr('Чтобы играть на весь экран, нажмите «Поделиться», затем «На экран “Домой”».', 'To play in full screen, tap Share, then Add to Home Screen.')));
     else row.replaceChildren();
     row.style.display = row.childElementCount ? '' : 'none';
   };

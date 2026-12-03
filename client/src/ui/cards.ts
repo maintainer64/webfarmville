@@ -2,6 +2,7 @@
 // starting to place something you bought or took out of storage.
 import type { EventDef } from '@farm/shared';
 import { iconURL } from '../art';
+import { language, tr } from '../i18n';
 import type { Store } from '../store';
 import { setTool } from '../tools';
 import { fmtNum, h } from '../util';
@@ -13,8 +14,7 @@ export function initCards(store: Store): void {
   S = store;
 }
 
-const coin = () => h('img', { class: 'ico', src: iconURL('coin'), alt: 'coins' });
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const coin = () => h('img', { class: 'ico', src: iconURL('coin'), alt: tr('монеты', 'coins') });
 
 export interface CardOpts {
   img: string;
@@ -43,23 +43,25 @@ export function card(o: CardOpts): HTMLElement {
     o.tokens
       ? h('div', { class: 'price candy' }, h('img', { class: 'ico', src: iconURL(o.tokenIcon ?? 'candy') }), fmtNum(o.tokens))
       : o.price !== undefined
-        ? h('div', { class: 'price' }, coin(), o.price === 0 ? 'Бесплатно' : fmtNum(o.price))
+        ? h('div', { class: 'price' }, coin(), o.price === 0 ? tr('Бесплатно', 'Free') : fmtNum(o.price))
         : null,
     ...(o.meta ?? []).map((m) => h('div', { class: 'meta' }, m)),
   );
   el.addEventListener('click', () => {
-    if (o.locked) toast(o.locked.startsWith('Ур.') ? `Unlocks at level ${o.locked.slice(3)}` : o.locked, 'error');
+    if (o.locked) toast(o.locked, 'error');
     else o.onClick?.();
   });
   return el;
 }
 
 export function levelLock(level: number): string | false {
-  return S.state.level < level ? `Lv ${level}` : false;
+  return S.state.level < level ? tr(`Ур. ${level}`, `Lv. ${level}`) : false;
 }
 
 export function eventReturn(ev: EventDef): string {
-  return `Back ${MONTHS[ev.start[0] - 1]} ${ev.start[1]}`;
+  const date = new Intl.DateTimeFormat(language, { month: 'short', day: 'numeric' })
+    .format(new Date(2000, ev.start[0] - 1, ev.start[1]));
+  return tr(`Снова в продаже ${date}`, `Back ${date}`);
 }
 
 export function tabsBar<T extends string>(tabs: { id: T; label: string }[], active: T, onPick: (t: T) => void): HTMLElement {
@@ -88,9 +90,9 @@ export function tabsBar<T extends string>(tabs: { id: T; label: string }[], acti
 export function startPlacing(def: string, name: string, source: 'shop' | 'inventory', close: () => void, baby = false): void {
   close();
   if (S?.visit) {
-    toast('Вы в гостях. Вернитесь домой, чтобы расставить предметы.', 'info');
+    toast(tr('Вы в гостях. Вернитесь домой, чтобы расставить предметы.', 'Return to your farm to place items.'), 'info');
     return;
   }
   setTool('place', { place: { def, source, ...(baby ? { baby } : {}) } });
-  toast(`Place your ${name}. Press R to flip, Esc or right-click to stop.`, 'info');
+  toast(tr(`Разместите «${name}». R — повернуть, Esc или правая кнопка — отменить.`, `Place your ${name}. Press R to flip, Esc or right-click to stop.`), 'info');
 }

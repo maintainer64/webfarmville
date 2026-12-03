@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 // Nature: fishing at Meadow Pond, catching critters that wander the farm, and
 // the Nature Journal that remembers every species you've found.
 
@@ -87,7 +88,7 @@ function showCatch(e: Extract<GameEvent, { type: 'caught' }>, onDone?: () => voi
   const def = CRITTERS[e.what];
   sfx.catch();
   if (e.first || def.rarity >= 4) confetti(def.rarity >= 4 ? 90 : 40);
-  const m = openModal(e.first ? 'New species!' : e.kind === 'fish' ? 'You caught a fish!' : 'You caught a critter!', {
+  const m = openModal(e.first ? tr('Новый вид!', 'New species!') : e.kind === 'fish' ? tr('Рыба поймана!', 'You caught a fish!') : tr('Новая находка!', 'You caught a critter!'), {
     narrow: true,
     onClose: onDone,
   });
@@ -173,7 +174,7 @@ function openPond(): void {
       h('img', { class: 'k-dish', src: art('icon:rod', iconURL('bluegill')) }),
       h('div', { class: 'grow' }, h('div', { class: 'k-dishname' }, 'Meadow Pond'), info),
       h('button', { class: 'btn', onclick: () => openJournal('fish') }, '📗 Journal'),
-      h('button', { class: 'close', onclick: close, 'aria-label': 'Close' }, '✕'),
+      h('button', { class: 'close', onclick: close, 'aria-label': tr('Закрыть', 'Close') }, '✕'),
     ),
     water,
     meter,
@@ -480,7 +481,7 @@ function openJournal(tab?: NatureKind): void {
   let kind: NatureKind = tab ?? (claimableJournal(S.state, 'bug') && !claimableJournal(S.state, 'fish') ? 'bug' : 'fish');
   const tabs = h('div', { class: 'modal-tabs' });
   let off = () => {};
-  const m = openModal('Nature Journal', { tabs, icon: art('icon:journal', iconURL('bluegill')), onClose: () => off() });
+  const m = openModal(tr('Дневник природы', 'Nature Journal'), { tabs, icon: art('icon:journal', iconURL('bluegill')), onClose: () => off() });
   const render = () => {
     tabs.replaceChildren(
       ...(['fish', 'bug'] as const).map((k) =>

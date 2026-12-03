@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 // Villager friendships on the client: the Friends book (chat, gifts, hearts,
 // favorite things, birthdays), the mailbox full of letters, and a little
 // envelope that bobs over your mailbox when post arrives.
@@ -180,7 +181,7 @@ function villagerCard(f: FriendDef, st: typeof S.state, now: number): HTMLElemen
       'div',
       { class: 'fr-actions' },
       h('button', { class: 'btn small', disabled: !chat, onclick: () => S.dispatch({ type: 'chatVillager', who: f.id }) }, chat ? '💬 Chat' : '💬 Chatted'),
-      h('button', { class: `btn small${gift ? ' green' : ''}`, disabled: !gift, onclick: () => openGiftPicker(f) }, gift ? '🎁 Give a gift' : '🎁 Gifted today'),
+      h('button', { class: `btn small${gift ? ' green' : ''}`, disabled: !gift, onclick: () => openGiftPicker(f) }, gift ? tr('🎁 Подарить', '🎁 Give a gift') : tr('🎁 Подарок отправлен', '🎁 Gifted today')),
     ),
     next ? h('div', { class: 'fr-next' }, `💌 Letter at ${next} hearts`) : null,
   );

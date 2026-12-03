@@ -3,6 +3,8 @@
 // It sets body classes (layout-*, orient-*, touch) for the stylesheet and
 // tells listeners when the layout changes (rotating a phone, resizing).
 
+import { tr } from '../i18n';
+
 export type Layout = 'phone' | 'tablet' | 'desktop';
 
 const listeners: ((l: Layout) => void)[] = [];
@@ -54,9 +56,9 @@ export function setupLayout(): void {
 export function forFingers(text: string): string {
   if (!isTouch()) return text;
   return text
-    .replace(/\bClick or drag\b/g, 'Нажмите или проведите')
-    .replace(/\bClick\b/g, 'Нажмите')
-    .replace(/\bclick\b/g, 'tap')
-    .replace(/\bClicking\b/g, 'Нажатие')
+    .replace(/\bClick or drag\b/g, tr('Нажмите или проведите', 'Tap or drag'))
+    .replace(/\bClick\b/g, tr('Нажмите', 'Tap'))
+    .replace(/\bclick\b/g, tr('нажмите', 'tap'))
+    .replace(/\bClicking\b/g, tr('Нажатие', 'Tapping'))
     .replace(/ · (R to flip|Esc to stop|right-click or Esc to stop)/g, '');
 }

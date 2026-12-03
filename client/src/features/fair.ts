@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 // The County Fair on the client: the weekend contest tent (pick an entry,
 // then watch the judge reveal the standings), and the Prize Booth where
 // tickets turn into fairground decorations.
@@ -86,7 +87,7 @@ function countdown(ms: number): string {
 function openFair(tab: 'contests' | 'booth' = 'contests'): void {
   const tabs = h('div', { class: 'modal-tabs' });
   let off = () => {};
-  const m = openModal('Meadowbrook County Fair', { tabs, icon: hasArt('icon:fair') ? artURL('icon:fair') : undefined, onClose: () => off() });
+  const m = openModal(tr('Ярмарка Мидоубрука', 'Meadowbrook County Fair'), { tabs, icon: hasArt('icon:fair') ? artURL('icon:fair') : undefined, onClose: () => off() });
   const render = () => {
     tabs.replaceChildren(
       ...(['contests', 'booth'] as const).map((k) =>
@@ -284,7 +285,7 @@ function reveal(c: ContestDef | undefined, entry: ContestEntry, tickets: number)
 function champion(tickets: number, trophy: boolean): void {
   sfx.levelUp();
   confetti(160);
-  const m = openModal('Grand Champion!', { narrow: true });
+  const m = openModal(tr('Победитель ярмарки!', 'Grand Champion!'), { narrow: true });
   m.body.append(
     h(
       'div',
@@ -292,7 +293,7 @@ function champion(tickets: number, trophy: boolean): void {
       h('div', { class: 'catch-burst r5' }, h('img', { src: artURL('deco:golden_trophy') })),
       h('div', { class: 'catch-name' }, 'Blue ribbons in every contest!'),
       h('div', { class: 'catch-note' }, `The whole county is talking about your farm. +${tickets} bonus prize tickets${trophy ? ', and the Grand Champion Trophy is in your barn!' : '!'}`),
-      h('button', { class: 'btn green', onclick: () => m.close() }, 'Hip hip hooray! 🏆'),
+      h('button', { class: 'btn green', onclick: () => m.close() }, tr('Ура! 🏆', 'Hip hip hooray! 🏆')),
     ),
   );
 }

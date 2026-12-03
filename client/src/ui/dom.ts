@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { bus, type HoverInfo } from '../bus';
 import { forFingers } from './layout';
 import { sfx } from '../sfx';
@@ -96,7 +97,7 @@ export function openModal(
       { class: 'modal-head' },
       opts.icon ? h('img', { src: opts.icon, class: 'ico', style: { width: '34px', height: '34px' } }) : null,
       titleEl,
-      h('button', { class: 'close', onclick: close, 'aria-label': 'Close' }, '✕'),
+      h('button', { class: 'close', onclick: close, 'aria-label': tr('Закрыть', 'Close') }, '✕'),
     ),
     opts.tabs ?? null,
     body,

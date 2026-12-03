@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 // Town projects on the client: the notice board where you chip in toward
 // Meadowbrook's next improvement, and a celebration when one is finished.
 
@@ -38,7 +39,7 @@ function have(item: string): number {
 
 function openTown(): void {
   let off = () => {};
-  const m = openModal('Town Projects', { icon: hasArt('icon:town') ? artURL('icon:town') : undefined, onClose: () => off() });
+  const m = openModal(tr('Городские проекты', 'Town Projects'), { icon: hasArt('icon:town') ? artURL('icon:town') : undefined, onClose: () => off() });
   const render = () => {
     const st = S.state;
     const p = activeProject(st);
@@ -58,7 +59,7 @@ function openTown(): void {
           h(
             'div',
             { class: 'grow' },
-            h('div', { class: 'tw-need-name' }, item === 'coins' ? 'Coins' : (ITEMS[item]?.name ?? nameOf(item))),
+            h('div', { class: 'tw-need-name' }, item === 'coins' ? tr('Монеты', 'Coins') : (ITEMS[item]?.name ?? nameOf(item))),
             h('div', { class: 'mk-bar' }, h('div', { style: { width: `${Math.round((given / total) * 100)}%` } })),
             h('div', { class: 'mk-sub' }, `${fmtNum(given)} / ${fmtNum(total)}${left ? ` · you have ${fmtNum(have(item))}` : ''}`),
           ),
@@ -67,7 +68,7 @@ function openTown(): void {
             : h(
                 'button',
                 { class: `btn small${n ? ' green' : ''}`, disabled: locked || !n, onclick: () => S.dispatch({ type: 'donate', project: p.id, item, qty: n }) },
-                n ? `Give ${fmtNum(n)}` : 'Need more',
+                n ? `Give ${fmtNum(n)}` : tr('Нужно ещё', 'Need more'),
               ),
         );
       });
@@ -110,7 +111,7 @@ function celebrate(id: string): void {
   if (!p) return;
   sfx.levelUp();
   confetti(120);
-  const m = openModal('Project complete!', { narrow: true });
+  const m = openModal(tr('Проект завершён!', 'Project complete!'), { narrow: true });
   m.body.append(
     h(
       'div',

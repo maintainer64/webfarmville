@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 // Lonely animals on the client: once a day a lost little animal wanders onto
 // the farm with a sad little heart bubble. Tap it to adopt it, or walk it over
 // to a villager who has been hoping for one.
@@ -284,7 +285,7 @@ function rehomed(e: Extract<GameEvent, { type: 'lonelyRehomed' }>): void {
   sfx.quest();
   const friend = FRIENDS[e.who];
   const line = LONELY_HOMES[e.animal]?.line ?? 'Thank you so much!';
-  const m = openModal('A Happy Ending', { narrow: true });
+  const m = openModal(tr('Счастливая история', 'A Happy Ending'), { narrow: true });
   m.body.append(
     h(
       'div',

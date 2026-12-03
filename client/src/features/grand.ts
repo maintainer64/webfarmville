@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 // Grand Projects on the client: the planning board where you fund each
 // landmark stage by stage, placing it after the first, and the celebrations as
 // it goes up. Tapping a finished Balloon Dock unpacks the day's gift.
@@ -31,7 +32,7 @@ export function init(ctx: FeatureContext): void {
   addHudButton({
     id: 'grand',
     em: '🏰',
-    label: 'Grand Projects',
+    label: tr('Большие проекты', 'Grand Projects'),
     where: 'corner',
     onClick: () => openGrand(),
     badge: () => (S.visit ? 0 : waiting() + (balloonReady(S.state, utcDay(S.now())) ? 1 : 0)),
@@ -59,7 +60,7 @@ export function init(ctx: FeatureContext): void {
 export function openGrand(focus?: string): void {
   if (focus && LANDMARKS[focus]) picked = focus;
   let off = () => {};
-  const m = openModal('Grand Projects', { icon: hasArt('icon:grand') ? artURL('icon:grand') : undefined, onClose: () => off() });
+  const m = openModal(tr('Большие проекты', 'Grand Projects'), { icon: hasArt('icon:grand') ? artURL('icon:grand') : undefined, onClose: () => off() });
   const render = () => {
     const st = S.state;
     const picks = h(
@@ -128,13 +129,13 @@ function detail(id: string): HTMLElement {
             h(
               'div',
               { class: 'grow' },
-              h('div', { class: 'tw-need-name' }, item === 'coins' ? 'Coins' : (ITEMS[item]?.name ?? nameOf(item))),
+              h('div', { class: 'tw-need-name' }, item === 'coins' ? tr('Монеты', 'Coins') : (ITEMS[item]?.name ?? nameOf(item))),
               h('div', { class: 'mk-bar' }, h('div', { style: { width: `${Math.round((given / total) * 100)}%` } })),
               h('div', { class: 'mk-sub' }, `${fmtNum(given)} / ${fmtNum(total)}${left ? ` · you have ${fmtNum(have(item))}` : ''}`),
             ),
             left === 0
               ? h('span', { class: 'tw-check' }, '✓')
-              : h('button', { class: `btn small${give ? ' green' : ''}`, disabled: !give, onclick: () => S.dispatch({ type: 'grandDonate', landmark: id, item, qty: give }) }, give ? `Give ${fmtNum(give)}` : 'Need more'),
+              : h('button', { class: `btn small${give ? ' green' : ''}`, disabled: !give, onclick: () => S.dispatch({ type: 'grandDonate', landmark: id, item, qty: give }) }, give ? `Give ${fmtNum(give)}` : tr('Нужно ещё', 'Need more')),
           );
         }),
       ),
@@ -153,7 +154,7 @@ function detail(id: string): HTMLElement {
           'div',
           { class: 'gp-store' },
           h('span', null, stage >= n ? '📦 It’s in storage, so its perk is resting. Put it back out!' : '📦 Waiting in storage for a spot on your farm.'),
-          h('button', { class: 'btn small green', onclick: () => startPlacing(id, l.name, 'inventory', closeAllModals) }, 'Place it'),
+          h('button', { class: 'btn small green', onclick: () => startPlacing(id, l.name, 'inventory', closeAllModals) }, tr('Поставить', 'Place it')),
         ),
       );
     }
@@ -173,7 +174,7 @@ function celebrate(id: string, stage: number): void {
   }
   sfx.levelUp();
   confetti(stage === n ? 160 : 70);
-  const m = openModal(stage === n ? 'Grand opening!' : 'Building site ready!', { narrow: true });
+  const m = openModal(stage === n ? tr('Торжественное открытие!', 'Grand opening!') : tr('Место для стройки готово!', 'Building site ready!'), { narrow: true });
   const first = stage === 1;
   m.body.append(
     h(
@@ -184,7 +185,7 @@ function celebrate(id: string, stage: number): void {
       h('div', { class: 'catch-note' }, first ? `Pick a ${l.w}×${l.h} spot on your farm. It will rise right there as you fund each stage.` : `${l.giver} cuts the ribbon while the whole town cheers!`),
       first ? h('div', { class: 'tw-perk big' }, `When finished: ${l.perk}`) : h('div', { class: 'tw-perk big' }, `✨ ${l.perk}`),
       first && inStorage(id) && !onFarm(id)
-        ? h('button', { class: 'btn green', onclick: () => (m.close(), startPlacing(id, l.name, 'inventory', closeAllModals)) }, 'Place it now')
+        ? h('button', { class: 'btn green', onclick: () => (m.close(), startPlacing(id, l.name, 'inventory', closeAllModals)) }, tr('Поставить сейчас', 'Place it now'))
         : h('button', { class: 'btn green', onclick: () => m.close() }, 'Hooray! 🎉'),
     ),
   );

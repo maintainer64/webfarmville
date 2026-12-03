@@ -22,17 +22,11 @@ import {
   type TimedAction,
 } from '@farm/shared';
 import {
-  USERNAME_RE,
   clearSessionCookie,
-  createSession,
   deleteSession,
-  hashPassword,
-  rateLimit,
   requireAuth,
-  setSessionCookie,
   tokenFrom,
   upgradeSessionCookie,
-  verifyPassword,
 } from './auth';
 import { tx, type DB } from './db';
 import { HttpError } from './errors';
@@ -40,6 +34,7 @@ import { NPC_USERNAME, ensureNpcs, refreshNpcFarm } from './npc';
 import { mountOpenId, type OpenIdOptions } from './oidc';
 import {
   areFriends,
+  defaultFarmName,
   giftSentToday,
   helpsUsed,
   insertFarm,
@@ -49,7 +44,6 @@ import {
   requireUser,
   saveFarm,
   setLastAction,
-  userByName,
   type UserRow,
 } from './repo';
 
@@ -74,7 +68,22 @@ function str(v: unknown, field: string): string {
 }
 
 function publicUser(u: UserRow) {
-  return { username: u.username, isNpc: !!u.is_npc };
+  const displayName = u.display_name ?? (u.username.startsWith('farm_') ? 'Фермер' : u.username.replace('_', ' '));
+  return { username: u.username, displayName, isNpc: !!u.is_npc };
+}
+
+export function createFarmer(db: DB, npcs: ReturnType<typeof ensureNpcs>, username: string, displayName: string | null, now: number): number {
+  const id = Number(db.prepare(`INSERT INTO users (username, display_name, pass_hash, salt, created_at, last_seen)
+    VALUES (?, ?, '', '', ?, ?)`).run(username, displayName, now, now).lastInsertRowid);
+  insertFarm(db, id, createFarm(defaultFarmName(displayName), now), now);
+  for (const npc of npcs.ids) {
+    db.prepare("INSERT INTO friendships (requester, addressee, status, created_at) VALUES (?, ?, 'accepted', ?)")
+      .run(npc, id, now);
+  }
+  db.prepare('INSERT INTO gifts (from_id, to_id, item, qty, day, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(npcs.mayorId, id, 'tulips_pink', 1, utcDay(now), now);
+  notify(db, id, 'Mayor Maple welcomed you to the valley and sent you a housewarming gift!', now);
+  return id;
 }
 
 function itemName(id: string): string {
@@ -95,71 +104,21 @@ export function createApp(db: DB, opts: AppOptions = {}) {
     next();
   });
   app.use(express.json({ limit: '256kb' }));
-  const federatedOnly = opts.openId?.only === true;
-  const auth = requireAuth(db, clock, federatedOnly);
+  const auth = requireAuth(db, clock);
   const npcs = ensureNpcs(db, clock());
-  const npcId = npcs.mayorId;
-
-  function befriendNpc(userId: number, now: number) {
-    for (const id of npcs.ids)
-      db.prepare(
-        "INSERT OR IGNORE INTO friendships (requester, addressee, status, created_at) VALUES (?, ?, 'accepted', ?)",
-      ).run(id, userId, now);
-  }
 
   function mePayload(user: UserRow) {
     const farm = loadFarm(db, user.id);
     return {
       user: publicUser(user), state: farm.state, rev: farm.rev, serverTime: clock(),
-      allEvents: !!opts.allEvents, openId: federatedOnly ? undefined : opts.openId?.label,
+      allEvents: !!opts.allEvents,
     };
   }
 
-  function createAccount(username: string, now: number, password?: string): number {
-    const { hash, salt } = password === undefined ? { hash: '', salt: '' } : hashPassword(password);
-    const id = Number(db
-      .prepare('INSERT INTO users (username, pass_hash, salt, created_at, last_seen) VALUES (?, ?, ?, ?, ?)')
-      .run(username, hash, salt, now, now).lastInsertRowid);
-    insertFarm(db, id, createFarm(`${username}'s Farm`, now), now);
-    befriendNpc(id, now);
-    db.prepare('INSERT INTO gifts (from_id, to_id, item, qty, day, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(
-      npcId, id, 'tulips_pink', 1, utcDay(now), now,
-    );
-    notify(db, id, 'Mayor Maple welcomed you to the valley and sent you a housewarming gift!', now);
-    return id;
-  }
-
   // --- auth ----------------------------------------------------------------
-  const limiter = rateLimit(20, 60_000);
   const secureCookie = (req: Request) => req.secure || opts.openId?.origin.startsWith('https:') === true;
-  app.get('/api/auth/options', (_req, res) => res.json({ openId: opts.openId?.label, password: !federatedOnly }));
-  if (opts.openId) mountOpenId(app, db, opts.openId, createAccount);
-
-  app.post('/api/auth/register', limiter, (req, res) => {
-    if (federatedOnly) throw new HttpError(403, 'Password sign-in is disabled');
-    const username = str(req.body?.username, 'username').trim();
-    const password = str(req.body?.password, 'password');
-    if (!USERNAME_RE.test(username)) throw new HttpError(400, 'Usernames are 3-16 letters, numbers or _');
-    if (password.length < 6) throw new HttpError(400, 'Passwords need at least 6 characters');
-    const now = clock();
-    const token = tx(db, () => {
-      if (userByName(db, username)) throw new HttpError(409, 'That username is taken');
-      return createSession(db, createAccount(username, now, password), now);
-    });
-    setSessionCookie(res, token, secureCookie(req));
-    res.json({ token, ...mePayload(userByName(db, username)!) });
-  });
-
-  app.post('/api/auth/login', limiter, (req, res) => {
-    if (federatedOnly) throw new HttpError(403, 'Password sign-in is disabled');
-    const username = str(req.body?.username, 'username').trim();
-    const password = str(req.body?.password, 'password');
-    const user = userByName(db, username);
-    if (!user || !verifyPassword(user, password)) throw new HttpError(401, 'Wrong username or password');
-    const token = createSession(db, user.id, clock());
-    setSessionCookie(res, token, secureCookie(req));
-    res.json({ token, ...mePayload(user) });
-  });
+  app.get('/api/auth/options', (_req, res) => res.json({ openId: opts.openId?.label, password: false }));
+  if (opts.openId) mountOpenId(app, db, opts.openId, (username, displayName, now) => createFarmer(db, npcs, username, displayName, now));
 
   app.post('/api/auth/logout', (req, res) => {
     const token = tokenFrom(req);

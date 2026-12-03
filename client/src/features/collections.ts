@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 // Collections on the client: little treasures popping out of harvests, the
 // Collectibles tab in the Collections panel (sets, swaps and turn-ins), and a
 // celebration when a set is turned in.
@@ -183,7 +184,7 @@ function traded(e: Extract<GameEvent, { type: 'collectionTraded' }>): void {
   sfx.levelUp();
   confetti(e.keepsake ? 120 : 60);
   const keepsake = e.keepsake ? DECORATIONS[e.keepsake] : undefined;
-  const m = openModal('Collection Complete!', { narrow: true });
+  const m = openModal(tr('Коллекция собрана!', 'Collection Complete!'), { narrow: true });
   m.body.append(
     h(
       'div',

@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 // Farm vehicles on the client: the Garage button and panel (buy a vehicle,
 // pick the Seeder's seeds, watch the fuel gauge), the 'vehicle' tool that
 // works a whole patch per tap (FarmScene highlights the patch), and a little
@@ -55,7 +56,7 @@ export function init(ctx: FeatureContext): void {
   addHudButton({
     id: 'garage',
     em: '🚜',
-    label: 'Garage',
+    label: tr('Гараж', 'Garage'),
     where: 'toolbar',
     onClick: () => openGarage(),
     active: () => tools.tool === 'vehicle',
@@ -121,7 +122,7 @@ function seedChoices(): typeof CROP_LIST {
 
 export function openGarage(): void {
   let timer = 0;
-  const m = openModal('Garage', { icon: artURL('ui:garage'), onClose: () => window.clearInterval(timer) });
+  const m = openModal(tr('Гараж', 'Garage'), { icon: artURL('ui:garage'), onClose: () => window.clearInterval(timer) });
   const render = () => {
     const now = S.now();
     const fuel = fuelLevel(S.state, now);

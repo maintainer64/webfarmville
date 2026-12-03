@@ -1,7 +1,7 @@
 import type { FarmState, GameEvent, HelpKind, TimedAction } from '@farm/shared';
 import { hasLocalFarm, localApi } from './local';
 
-/** The browser-only build (GitHub Pages): the farm is saved on this device, with no server. */
+/** The browser-only build saves the farm on this device. */
 export const LOCAL = import.meta.env.VITE_LOCAL === '1';
 
 const TOKEN_KEY = 'farm.token';
@@ -55,21 +55,18 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
 }
 
 export interface MePayload {
-  user: { username: string; isNpc: boolean };
+  user: { username: string; displayName?: string; isNpc: boolean };
   state: FarmState;
   rev: number;
   serverTime: number;
   allEvents: boolean;
-  openId?: string;
 }
 
 export interface AuthOptions {
   openId?: string;
-  password?: boolean;
 }
 
 export const authOptions = () => request<AuthOptions>('/api/auth/options');
-export const openIdLink = () => request<{ url: string }>('/api/auth/oidc/link', {});
 
 export interface ActionsPayload {
   ok: boolean;
@@ -103,7 +100,7 @@ export interface SocialPayload {
 }
 
 export interface VisitPayload {
-  owner: { username: string; isNpc: boolean };
+  owner: MePayload['user'];
   state: FarmState;
   helpsLeft: number;
   giftSent: boolean;
@@ -125,10 +122,6 @@ export interface HelpPayload {
 }
 
 const serverApi = {
-  register: (username: string, password: string) =>
-    request<MePayload & { token: string }>('/api/auth/register', { username, password }),
-  login: (username: string, password: string) =>
-    request<MePayload & { token: string }>('/api/auth/login', { username, password }),
   logout: () => request<{ ok: true }>('/api/auth/logout', {}),
   me: () => request<MePayload>('/api/me'),
   actions: (actions: TimedAction[]) => request<ActionsPayload>('/api/actions', { actions }),

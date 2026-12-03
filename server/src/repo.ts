@@ -7,8 +7,7 @@ import { HttpError } from './errors';
 export interface UserRow {
   id: number;
   username: string;
-  pass_hash: string;
-  salt: string;
+  display_name: string | null;
   is_npc: number;
   created_at: number;
   last_seen: number;
@@ -19,12 +18,18 @@ export interface FarmRow {
   rev: number;
 }
 
+export function defaultFarmName(displayName: string | null): string {
+  return displayName ? `Ферма · ${displayName}`.slice(0, 24).trim() : 'Моя ферма';
+}
+
 export function userByName(db: DB, username: string): UserRow | undefined {
-  return db.prepare('SELECT * FROM users WHERE username = ?').get(username) as UserRow | undefined;
+  return db.prepare('SELECT id, username, display_name, is_npc, created_at, last_seen FROM users WHERE username = ?')
+    .get(username) as UserRow | undefined;
 }
 
 export function userById(db: DB, id: number): UserRow | undefined {
-  return db.prepare('SELECT * FROM users WHERE id = ?').get(id) as UserRow | undefined;
+  return db.prepare('SELECT id, username, display_name, is_npc, created_at, last_seen FROM users WHERE id = ?')
+    .get(id) as UserRow | undefined;
 }
 
 export function requireUser(db: DB, username: string): UserRow {

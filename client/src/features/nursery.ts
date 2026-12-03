@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 // Baby animals on the client: tap a baby for a cuddle (once an hour), hearts
 // and a toast when it grows up, and the Nursery Barn panel that lists every
 // little one on the farm with a "cuddle everyone" button.
@@ -100,7 +101,7 @@ function nameOfProduct(def: string): string {
 function openNursery(): void {
   let off = () => {};
   let timer = 0;
-  const m = openModal('Nursery Barn', {
+  const m = openModal(tr('Ясли', 'Nursery Barn'), {
     narrow: true,
     onClose: () => {
       off();

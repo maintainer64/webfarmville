@@ -1,3 +1,5 @@
+import { language, tr } from './i18n';
+import { questText } from './quest-text';
 import Phaser from 'phaser';
 import { EVENTS, EVENT_QUESTS_AFTER, MAMA, MAMA_BRAGS, QUESTS, RIBBONS, RIBBON_COLORS } from '@farm/shared';
 import { nameOf } from './util';
@@ -51,6 +53,10 @@ function registerServiceWorker(): void {
 }
 
 async function start(): Promise<void> {
+  document.documentElement.lang = language;
+  document.title = tr('Ферма «Мидоубрук»', 'Meadowbrook Farm');
+  document.querySelector('.boot-title')!.textContent = document.title;
+  document.querySelector('.boot-sub')!.textContent = tr('Готовим грядки', 'Getting the farm ready');
   registerServiceWorker();
   setupLayout();
   // Paint all the art while we talk to the server.
@@ -64,12 +70,6 @@ async function start(): Promise<void> {
   document.getElementById('boot')?.remove();
 
   const store = new Store(me);
-  const currentUrl = new URL(location.href);
-  if (currentUrl.searchParams.get('oidc') === 'failed') {
-    currentUrl.searchParams.delete('oidc');
-    history.replaceState(null, '', currentUrl);
-    toast('Не удалось подключить OpenID. Попробуйте ещё раз.', 'error');
-  }
   const feature = featuredEvent(store.now(), store.allEvents);
   setPlaylist(feature?.event ?? null);
   setSfxFlavor(feature?.event ?? null);
@@ -155,7 +155,7 @@ async function start(): Promise<void> {
   store.onEvents((events) => {
     for (const e of events) {
       if (e.type === 'mystery') {
-        toast('🎁 Вы нашли подарок с сюрпризом. Откройте его в амбаре.', 'good');
+        toast(tr('🎁 Вы нашли подарок с сюрпризом. Откройте его в амбаре.', '🎁 You found a mystery gift. Open it in your barn.'), 'good');
         setTimeout(() => sfx.quest(), 100);
       } else if (e.type === 'meal') {
         toast(`🍲 Mama Marigold brought you ${nameOf(e.dish)}!`, 'good');
@@ -180,7 +180,7 @@ async function start(): Promise<void> {
   bus.on('mama', () => {
     const brag = MAMA_BRAGS[Math.floor(Math.random() * MAMA_BRAGS.length)];
     villagerSay(MAMA, brag, {
-      label: 'Заглянуть в сад 🌻',
+      label: tr('Заглянуть в сад 🌻', 'Visit the garden 🌻'),
       onClick: () => {
         void store.startVisit('Mama_Marigold').then(() => recenter());
       },
@@ -194,7 +194,7 @@ async function start(): Promise<void> {
       a.href = src;
       a.download = `${store.state.name.replace(/[^a-z0-9]+/gi, '-')}-postcard.png`;
       a.click();
-      toast('📸 Открытка сохранена!', 'good');
+      toast(tr('📸 Открытка сохранена!', '📸 Postcard saved!'), 'good');
     });
   });
   bus.on('openSeedPicker', (id) => openSeedPicker(id));
@@ -205,7 +205,8 @@ async function start(): Promise<void> {
   bus.on('questReady', (id) => {
     const q = QUESTS[id];
     if (!q) return;
-    const hush = villagerSay(q.giver, `Задание «${q.title}» выполнено! Забирайте награду.`, { label: 'Забрать награду', onClick: openQuests });
+    const title = questText(q.title);
+    const hush = villagerSay(q.giver, tr(`Задание «${title}» выполнено! Забирайте награду.`, `You finished “${title}”! Claim your reward.`), { label: tr('Забрать награду', 'Claim reward'), onClick: openQuests });
     // Claimed from the quest board instead: nothing left to collect.
     const off = store.onChange(() => {
       if (!store.state.quests.active.includes(id)) {
@@ -241,6 +242,12 @@ async function start(): Promise<void> {
 
 /** Who says hello when the game opens: a festival greeting, the mayor's welcome or the daily bonus reminder. */
 function greetings(store: Store, feature: ReturnType<typeof featuredEvent>, openQuests: () => void): void {
+  if (store.state.name === `${store.username}'s Farm`) {
+    setTimeout(() => villagerSay('Mayor Maple', tr('Как назовём твою ферму?', 'What will you name your farm?'), {
+      label: tr('Выбрать название', 'Choose a name'), onClick: openFarmhouse,
+    }), 900);
+    return;
+  }
   const introSeen = feature ? `farm.intro.${feature.event}.${new Date(store.now()).getUTCFullYear()}` : '';
   let seen = true;
   try {
@@ -255,19 +262,20 @@ function greetings(store: Store, feature: ReturnType<typeof featuredEvent>, open
     } catch {
       /* ignore */
     }
-    setTimeout(() => villagerSay(feature.intro.giver, feature.intro.text, { label: 'Праздничные задания ✨', onClick: openQuests }), 1100);
+    setTimeout(() => villagerSay(feature.intro.giver, feature.intro.text, { label: tr('Праздничные задания ✨', 'Seasonal quests ✨'), onClick: openQuests }), 1100);
   } else if (store.state.stats.harvest === undefined) {
     setTimeout(
       () =>
         villagerSay(
           'Mayor Maple',
-          `Добро пожаловать, ${store.username}! Клубника почти созрела. Нажмите на неё, когда ягоды засияют, а затем загляните в задания.`,
+          tr(`Добро пожаловать, ${store.displayName}! Клубника почти созрела. Нажмите на неё, когда ягоды засияют, а затем загляните в задания.`,
+            `Welcome, ${store.displayName}! Your strawberries are almost ripe. Tap them when they sparkle, then check your quests.`),
         ),
       900,
     );
   } else if (dailyAvailable()) {
     setTimeout(
-      () => villagerSay('Penny', 'Доброе утро! В доме фермера ждёт ежедневный бонус.', { label: 'Открыть дом фермера', onClick: openFarmhouse }),
+      () => villagerSay('Penny', tr('Доброе утро! В доме фермера ждёт ежедневный бонус.', 'Good morning! Your daily bonus is waiting in the farmhouse.'), { label: tr('Открыть дом фермера', 'Open farmhouse'), onClick: openFarmhouse }),
       1200,
     );
   }
@@ -276,5 +284,5 @@ function greetings(store: Store, feature: ReturnType<typeof featuredEvent>, open
 start().catch((err) => {
   console.error(err);
   const sub = document.querySelector('.boot-sub');
-  if (sub) sub.textContent = 'Не удалось загрузить ферму. Обновите страницу, чтобы попробовать ещё раз.';
+  if (sub) sub.textContent = tr('Не удалось загрузить ферму. Обновите страницу, чтобы попробовать ещё раз.', 'Could not load the farm. Refresh to try again.');
 });

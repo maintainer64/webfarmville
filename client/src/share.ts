@@ -8,6 +8,7 @@ import { addPal } from './local';
 import type { Store } from './store';
 import { openModal, toast } from './ui/dom';
 import { h, timeAgo } from './util';
+import { tr } from './i18n';
 
 const PREFIX = '#farm=';
 
@@ -22,7 +23,7 @@ export async function readInvite(hash = location.hash): Promise<FarmSnapshot | n
   const code = hash.slice(PREFIX.length);
   if (hash === location.hash) history.replaceState(null, '', location.pathname + location.search);
   const snap = await decodeFarm(code);
-  if (!snap) toast("That farm link didn't come through in one piece. Ask for a fresh one!", 'error');
+  if (!snap) toast(tr('Ссылка повреждена. Попросите друга отправить новую.', "That farm link didn't come through in one piece. Ask for a fresh one!"), 'error');
   return snap;
 }
 
@@ -37,8 +38,8 @@ export async function openInvite(store: Store, snap: FarmSnapshot): Promise<void
   const who = snap.by.replace('_', ' ');
   toast(
     name
-      ? `Welcome to ${snap.name}! ${who} is in your Neighbors now. Come back any time to help out.`
-      : `Welcome to ${snap.name}! This is how ${who}'s farm looked ${timeAgo(snap.at, store.now())}.`,
+      ? tr(`Вы на ферме «${snap.name}»! ${who} теперь в списке соседей.`, `Welcome to ${snap.name}! ${who} is in your Neighbors now.`)
+      : tr(`Ферма «${snap.name}»: так она выглядела ${timeAgo(snap.at, store.now())}.`, `This is how ${snap.name} looked ${timeAgo(snap.at, store.now())}.`),
     'good',
   );
 }
@@ -46,7 +47,7 @@ export async function openInvite(store: Store, snap: FarmSnapshot): Promise<void
 /** Share this farm: the share sheet on phones, the clipboard elsewhere, or a box to copy from. */
 export async function shareInvite(store: Store): Promise<void> {
   const url = await inviteLink(store);
-  const text = `Come visit ${store.state.name} in Meadowbrook Farm! 🌻`;
+  const text = tr(`Загляни на мою ферму «${store.state.name}»! 🌻`, `Come visit ${store.state.name} in Meadowbrook Farm! 🌻`);
   const touch = document.body.classList.contains('touch');
   if (touch && navigator.share) {
     try {
@@ -58,13 +59,13 @@ export async function shareInvite(store: Store): Promise<void> {
   }
   try {
     await navigator.clipboard.writeText(`${text} ${url}`);
-    toast('🔗 Invite link copied! Paste it to a friend so they can come visit.', 'good');
+    toast(tr('🔗 Ссылка скопирована. Отправьте её другу.', '🔗 Invite link copied! Send it to a friend.'), 'good');
     return;
   } catch {
     /* no clipboard: show the link instead */
   }
-  const m = openModal('Invite a friend', { narrow: true });
+  const m = openModal(tr('Пригласить друга', 'Invite a friend'), { narrow: true });
   const field = h('textarea', { class: 'field invite-field', readonly: true, rows: 4 }, url);
-  m.body.append(h('p', { class: 'muted small' }, 'Copy this link and send it to a friend:'), field);
+  m.body.append(h('p', { class: 'muted small' }, tr('Скопируйте ссылку и отправьте её другу.', 'Copy this link and send it to a friend.')), field);
   field.select();
 }

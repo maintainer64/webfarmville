@@ -1,16 +1,19 @@
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createApp } from '../server/src/app';
-import { openDb } from '../server/src/db';
-import { NPC_USERNAME } from '../server/src/npc';
+import { createApp, createFarmer } from '../server/src/app';
+import { createSession } from '../server/src/auth';
+import { openDb, tx } from '../server/src/db';
+import { NPC_USERNAME, ensureNpcs } from '../server/src/npc';
 
 let server: Server;
 let base: string;
 let clock = Date.UTC(2026, 9, 12, 12, 0, 0);
+const db = openDb(':memory:');
+const npcs = ensureNpcs(db, clock);
 
 beforeAll(async () => {
-  const app = createApp(openDb(':memory:'), { now: () => clock });
+  const app = createApp(db, { now: () => clock });
   server = app.listen(0);
   await new Promise((r) => server.once('listening', r));
   base = `http://localhost:${(server.address() as AddressInfo).port}`;
@@ -18,6 +21,7 @@ beforeAll(async () => {
 
 afterAll(() => {
   server.close();
+  db.close();
 });
 
 async function call(path: string, body?: unknown, token?: string) {
@@ -29,26 +33,22 @@ async function call(path: string, body?: unknown, token?: string) {
   return { status: res.status, body: (await res.json()) as any };
 }
 
-async function register(username: string) {
-  const res = await call('/api/auth/register', { username, password: 'hunter22' });
-  expect(res.status).toBe(200);
-  return res.body.token as string;
+function farmerSession(username: string): string {
+  return tx(db, () => createSession(db, createFarmer(db, npcs, username, username, clock), clock));
 }
 
 describe('farm server', () => {
   let alice: string;
   let bob: string;
 
-  it('registers, logs in and rejects bad credentials', async () => {
-    alice = await register('alice');
-    bob = await register('bob');
-    expect((await call('/api/auth/register', { username: 'ALICE', password: 'whatever' })).status).toBe(409);
-    expect((await call('/api/auth/register', { username: 'x', password: 'whatever' })).status).toBe(400);
-    expect((await call('/api/auth/login', { username: 'alice', password: 'nope' })).status).toBe(401);
-    expect((await call('/api/auth/login', { username: NPC_USERNAME, password: '' })).status).toBe(400);
-    const login = await call('/api/auth/login', { username: 'Alice', password: 'hunter22' });
-    expect(login.status).toBe(200);
-    expect(login.body.state.name).toBe("alice's Farm");
+  it('requires a federated session and does not serve password entry points', async () => {
+    alice = farmerSession('alice');
+    bob = farmerSession('bob');
+    expect((await call('/api/auth/register', {})).status).toBe(404);
+    expect((await call('/api/auth/login', {})).status).toBe(404);
+    const me = await call('/api/me', undefined, alice);
+    expect(me.status).toBe(200);
+    expect(me.body.state.name).toBe('Ферма · alice');
     expect((await call('/api/me')).status).toBe(401);
   });
 
@@ -177,7 +177,7 @@ describe('villager farms', () => {
   it("won't let a backdated action reopen yesterday's daily reward", async () => {
     const saved = clock;
     try {
-      const carol = await register('carol');
+      const carol = farmerSession('carol');
       clock = Date.UTC(2026, 9, 13, 0, 0, 5);
       const first = await call('/api/actions', { actions: [{ type: 'claimDaily', t: clock }] }, carol);
       expect(first.body.ok).toBe(true);

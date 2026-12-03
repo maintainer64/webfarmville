@@ -187,8 +187,7 @@ npm install
 npm run dev          # server on :3001, client on http://localhost:5173
 ```
 
-Open http://localhost:5173, create a farmer, and start farming. To try the neighbor features, register a
-second farmer in a private window and send a neighbor request.
+Open http://localhost:5173 after setting up a sign-in provider for the server. To play on this device without a provider, use `npm run dev:local -w client`.
 
 ### Production
 
@@ -210,9 +209,7 @@ docker compose up -d --build
 
 Чтобы включить OpenID Connect, скопируйте `.env.example` в `.env` и укажите публичный HTTPS-адрес фермы в `FARM_PUBLIC_URL`, адрес провайдера в `OIDC_ISSUER`, идентификатор приложения в `OIDC_CLIENT_ID` и секрет в `OIDC_CLIENT_SECRET`. У провайдера зарегистрируйте точный адрес возврата (например, `https://farm.example.org/api/auth/oidc/callback`), разрешите Authorization Code с PKCE S256 и scopes `openid profile`. Если провайдер ожидает секрет в теле запроса, задайте `OIDC_TOKEN_AUTH=client_secret_post`.
 
-Кнопка входа появляется после настройки провайдера. Чтобы сохранить уже созданную ферму, сначала войдите привычным способом, затем откройте «Дом фермера» и нажмите «Привязать». В следующий раз вход через этот OpenID откроет ту же ферму. Пароль и OpenID можно использовать параллельно.
-
-Чтобы использовать Яндекс ID, установите `OIDC_PROVIDER=yandex` и разрешите доступ к логину, имени и фамилии (`login:info`) в настройках приложения Яндекс OAuth. Используйте тот же HTTPS-адрес возврата. Для входа только через настроенного провайдера задайте `FARM_AUTH_MODE=federated`. Если на ферме уже есть игроки с паролем, они могут привязать аккаунт в режиме `mixed` до переключения.
+Чтобы использовать Яндекс ID, установите `OIDC_PROVIDER=yandex` и разрешите доступ к логину, имени и фамилии (`login:info`) в настройках приложения Яндекс OAuth. Используйте тот же HTTPS-адрес возврата. Любая серверная партия открывается через настроенного провайдера. При повторном входе через тот же аккаунт открывается сохранённая ферма. Её название можно изменить в «Доме фермера».
 
 #### Локальный запуск через Node.js
 

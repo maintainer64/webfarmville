@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 // Kitty Corner on the client: cats lounging on your goodies, pets and purrs,
 // the kitty panel with food, gifts and the cat album, and adopted cats who
 // roam the farm.
@@ -287,7 +288,7 @@ class Roamer {
 
 function openKittyCorner(): void {
   let off = () => {};
-  const m = openModal('Kitty Corner', { icon: hasArt('icon:paw') ? artURL('icon:paw') : undefined, onClose: () => off() });
+  const m = openModal(tr('Кошачий уголок', 'Kitty Corner'), { icon: hasArt('icon:paw') ? artURL('icon:paw') : undefined, onClose: () => off() });
   const render = () => {
     const st = S.state;
     const k = st.kitty;
@@ -301,7 +302,7 @@ function openKittyCorner(): void {
       foodRow.append(
         h('img', { class: 'ico big', src: artURL('deco:kitty_bowl') }),
         h('div', { class: 'grow' }, h('div', { class: 'title' }, 'Put out a Kitty Food Bowl'), h('div', { class: 'sub' }, 'Cats only visit farms with food. Find bowls and goodies on the Decor page, in Kitty Corner.')),
-        h('button', { class: 'btn green', onclick: () => (m.close(), openDecor({ cat: 'kitty' })) }, 'Decor 🌷'),
+        h('button', { class: 'btn green', onclick: () => (m.close(), openDecor({ cat: 'kitty' })) }, tr('Украшения 🌷', 'Decor 🌷')),
       );
     } else {
       foodRow.append(
@@ -416,7 +417,7 @@ function openKittyCorner(): void {
 function showAdopted(cat: string): void {
   const c = KITTIES[cat];
   if (!c) return;
-  const m = openModal('A Forever Home!', { narrow: true });
+  const m = openModal(tr('Теперь дома!', 'A Forever Home!'), { narrow: true });
   m.body.append(
     h(
       'div',
@@ -425,7 +426,7 @@ function showAdopted(cat: string): void {
       h('div', { class: 'catch-name' }, `${c.name} moved in!`),
       h('div', { class: 'catch-note' }, `“${c.personality}”`),
       h('div', { class: 'catch-meta' }, 'Adopted cats roam your farm. Pet them every day for a little thank-you!'),
-      h('button', { class: 'btn green', onclick: () => m.close() }, 'Welcome home! 🐾'),
+      h('button', { class: 'btn green', onclick: () => m.close() }, tr('Добро пожаловать домой! 🐾', 'Welcome home! 🐾')),
     ),
   );
 }

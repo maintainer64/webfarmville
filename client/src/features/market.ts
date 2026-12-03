@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 // Farmers' Market Stall on the client: the goods you listed sit on the
 // counter, a coin pops up when something sells, and the stall panel lets you
 // pick goods, a price and a quantity.
@@ -76,7 +77,7 @@ export function openStall(): void {
           hasArt('deco:market_stall') ? h('img', { src: artURL('deco:market_stall') }) : null,
           h('div', { class: 'title' }, "Set up a Farmers' Market Stall"),
           h('div', { class: 'muted' }, 'Villagers pay more than the barn does, and something is always in demand! Find the stall on the Decor page.'),
-          h('button', { class: 'btn green', onclick: () => (m.close(), openDecor({ q: "Farmers' Market Stall" })) }, 'Decor 🌷'),
+          h('button', { class: 'btn green', onclick: () => (m.close(), openDecor({ q: "Farmers' Market Stall" })) }, tr('Украшения 🌷', 'Decor 🌷')),
         ),
       );
       return;
@@ -97,12 +98,12 @@ export function openStall(): void {
           h('div', { class: 'mk-sub' }, `${sold} / ${l.qty} sold · ${fmtNum(l.each)} each`),
           h('div', { class: 'mk-bar' }, h('div', { style: { width: `${Math.round(next * 100)}%` } })),
           h('div', { class: 'mk-sub' }, sold >= l.qty ? 'All sold!' : `Next sale in ${fmtDuration(l.per - (now - l.at - sold * l.per))}`),
-          sold < l.qty ? h('button', { class: 'btn small', onclick: () => confirm(`Take the unsold ${ITEMS[l.item]?.name} back to your barn?`) && S.dispatch({ type: 'cancelListing', slot: i }) }, 'Take back') : null,
+          sold < l.qty ? h('button', { class: 'btn small', onclick: () => confirm(`Take the unsold ${ITEMS[l.item]?.name} back to your barn?`) && S.dispatch({ type: 'cancelListing', slot: i }) }, tr('Забрать', 'Take back')) : null,
         ),
       );
     });
     for (let i = listings.length; i < stallSlots(st); i++)
-      slots.append(h('button', { class: 'mk-slot add', onclick: () => openListPicker() }, h('div', { class: 'plus' }, '+'), h('div', { class: 'mk-sub' }, 'Put something out')));
+      slots.append(h('button', { class: 'mk-slot add', onclick: () => openListPicker() }, h('div', { class: 'plus' }, '+'), h('div', { class: 'mk-sub' }, tr('Выставить товар', 'Put something out'))));
     m.body.replaceChildren(
       h(
         'div',
@@ -132,7 +133,7 @@ function openListPicker(): void {
   const items = Object.entries(st.inventory)
     .filter(([id, n]) => n > 0 && Object.hasOwn(ITEMS, id) && stallable(ITEMS[id]))
     .sort(([a], [b]) => Number(b === crave) - Number(a === crave) || ITEMS[b].sell - ITEMS[a].sell);
-  const m = openModal('Put something out', { narrow: true });
+  const m = openModal(tr('Выставить товар', 'Put something out'), { narrow: true });
   if (!items.length) {
     m.body.append(h('p', { class: 'center muted' }, 'Your barn is empty! Harvest, craft or cook something to sell.'));
     return;

@@ -73,16 +73,3 @@ export const itemNames: Record<string, string | undefined> = {
   cafe: 'Уютное кафе',
   mystery_gift: 'Подарок с сюрпризом',
 };
-
-export function authMessage(message: string): string {
-  switch (message) {
-    case 'That username is taken': return 'Это имя уже занято.';
-    case 'Wrong username or password': return 'Неверное имя или пароль.';
-    case 'Usernames are 3-16 letters, numbers or _': return 'Имя должно содержать 3–16 латинских букв, цифр или знаков подчёркивания.';
-    case 'Passwords need at least 6 characters': return 'Пароль должен содержать не менее 6 символов.';
-    case 'Missing password': return 'Введите пароль.';
-    case 'Missing username': return 'Введите имя игрока.';
-    case 'Too many attempts, try again in a minute': return 'Слишком много попыток. Попробуйте через минуту.';
-    default: return message;
-  }
-}

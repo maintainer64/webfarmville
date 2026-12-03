@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 // Cooking mini-games in the spirit of Cooking Mama: chop, stir, crack, mix,
 // knead, flip, mind the heat and sprinkle toppings. Each step scores 0-100;
 // the average decides how the dish turns out.
@@ -19,14 +20,14 @@ export function initCooking(store: Store): void {
 }
 
 const STEP_INFO: Record<CookStep, { title: string; hint: string; cheer: string }> = {
-  chop: { title: 'Chop!', hint: 'Click each dotted line, left to right!', cheer: 'Chop chop chop! Nice and neat, honey!' },
-  stir: { title: 'Stir!', hint: 'Hold the mouse down and swirl round and round the pot!', cheer: 'Stir, stir, stir! Smells lovely!' },
-  heat: { title: 'Watch the heat!', hint: 'Click STOP when the needle is in the green!', cheer: 'Not too hot, not too cold!' },
-  mix: { title: 'Mix!', hint: 'Click the left and right sides of the bowl, back and forth, fast!', cheer: 'Whisk whisk whisk! Fluffy!' },
-  sprinkle: { title: 'Sprinkle!', hint: 'Move the shaker over every sparkle on the plate!', cheer: 'A little sprinkle makes it special!' },
-  crack: { title: 'Crack the eggs!', hint: 'Click when the ring is inside the target!', cheer: 'Tap tap... crack! Careful now!' },
-  knead: { title: 'Knead!', hint: 'Click the dough each time the circle meets the ring!', cheer: 'Push and fold, push and fold!' },
-  flip: { title: 'Flip!', hint: 'Click when the food is right at the top!', cheer: 'Up it goes! Catch it!' },
+  chop: { title: tr('Нарезайте!', 'Chop!'), hint: tr('Нажимайте на пунктирные линии слева направо!', 'Click each dotted line, left to right!'), cheer: tr('Нарезаем аккуратно. Вот так!', 'Chop chop chop! Nice and neat, honey!') },
+  stir: { title: tr('Помешивайте!', 'Stir!'), hint: tr('Нажмите и перемешивайте по кругу!', 'Hold the mouse down and swirl round and round the pot!'), cheer: tr('Мешаем, мешаем! Как чудесно пахнет!', 'Stir, stir, stir! Smells lovely!') },
+  heat: { title: tr('Следите за нагревом!', 'Watch the heat!'), hint: tr('Нажмите «Стоп», когда стрелка окажется в зелёной зоне!', 'Click STOP when the needle is in the green!'), cheer: tr('И не горячо, и не холодно!', 'Not too hot, not too cold!') },
+  mix: { title: tr('Взбивайте!', 'Mix!'), hint: tr('Быстро нажимайте по очереди на левую и правую стороны миски!', 'Click the left and right sides of the bowl, back and forth, fast!'), cheer: tr('Взбиваем! Получается пышно!', 'Whisk whisk whisk! Fluffy!') },
+  sprinkle: { title: tr('Посыпайте!', 'Sprinkle!'), hint: tr('Проведите солонкой над каждой искрой на тарелке!', 'Move the shaker over every sparkle on the plate!'), cheer: tr('Щепотка приправы делает блюдо особенным!', 'A little sprinkle makes it special!') },
+  crack: { title: tr('Разбейте яйца!', 'Crack the eggs!'), hint: tr('Нажмите, когда кольцо окажется в цели!', 'Click when the ring is inside the target!'), cheer: tr('Тук-тук — хрусть! Теперь аккуратно.', 'Tap tap... crack! Careful now!') },
+  knead: { title: tr('Замешивайте!', 'Knead!'), hint: tr('Нажимайте на тесто, когда круг совпадёт с кольцом!', 'Click the dough each time the circle meets the ring!'), cheer: tr('Надавливаем и складываем, снова и снова!', 'Push and fold, push and fold!') },
+  flip: { title: tr('Подбросьте!', 'Flip!'), hint: tr('Нажмите, когда еда окажется в самой верхней точке!', 'Click when the food is right at the top!'), cheer: tr('Вот так! Теперь ловите!', 'Up it goes! Catch it!') },
 };
 
 // ---------------------------------------------------------------------------
@@ -41,7 +42,7 @@ export function readyDishes(): number {
 }
 
 export function openKitchen(): void {
-  const m = openModal('Мамина кухня', { icon: hasArt('cook:pot') ? artURL('cook:pot') : iconURL('tomato_soup') });
+  const m = openModal(tr('Мамина кухня', 'Mama\'s Kitchen'), { icon: hasArt('cook:pot') ? artURL('cook:pot') : iconURL('tomato_soup') });
   const render = () => {
     m.body.replaceChildren(
       h(
@@ -52,7 +53,7 @@ export function openKitchen(): void {
           'div',
           { class: 'grow' },
           h('div', { class: 'title' }, MAMA),
-          h('div', { class: 'sub' }, '«Выбирай рецепт, дорогуша! Приготовишь на отлично — получишь две порции!»'),
+          h('div', { class: 'sub' }, tr('«Выбирай рецепт, дорогуша! Приготовишь на отлично — получишь две порции!»', 'Pick a recipe, dear! Get it just right and you\'ll make two servings!')),
         ),
       ),
     );
@@ -89,7 +90,7 @@ export function openKitchen(): void {
                     void cook(d);
                   },
                 },
-                ok ? 'Готовить! 🍳' : 'Не хватает ингредиентов',
+                ok ? tr('Готовить! 🍳', 'Cook! 🍳') : tr('Не хватает ингредиентов', 'Missing ingredients'),
               ),
         ),
       );
@@ -283,7 +284,7 @@ const STEPS: Record<CookStep, (st: Stage, dish: DishDef) => Promise<number>> = {
         h('div', { class: 'k-zone', style: { left: `${zoneStart * 100}%`, width: '14%' } }),
         h('div', { class: 'k-needle' }),
       );
-      const stop = h('button', { class: 'btn gold big k-stop' }, 'СТОП! 🔥');
+      const stop = h('button', { class: 'btn gold big k-stop' }, tr('СТОП! 🔥', 'STOP! 🔥'));
       st.arena.append(h('div', { class: 'k-oven' }, prop('oven', 230), prop('flame', 90, 'k-flame')), gauge, stop);
       let pos = 0;
       const needle = gauge.querySelector('.k-needle') as HTMLElement;
@@ -433,10 +434,10 @@ function rings(st: Stage, propName: string, beats: number, kind: 'crack' | 'knea
 }
 
 function verdict(score: number): string {
-  if (score >= 90) return 'Отлично! ✨';
-  if (score >= 70) return 'Молодец!';
-  if (score >= 40) return 'Хорошо!';
-  return 'Ой!';
+  if (score >= 90) return tr('Отлично! ✨', 'Perfect! ✨');
+  if (score >= 70) return tr('Молодец!', 'Great!');
+  if (score >= 40) return tr('Хорошо!', 'Good!');
+  return tr('Ой!', 'Oops!');
 }
 
 async function cook(dish: DishDef): Promise<void> {
@@ -455,7 +456,7 @@ async function cook(dish: DishDef): Promise<void> {
     st.hint.textContent = forFingers(info.hint);
     st.arena.replaceChildren();
     say(st, info.cheer);
-    const go = h('div', { class: 'k-ready' }, 'На старт… Готовим!');
+    const go = h('div', { class: 'k-ready' }, tr('На старт… Готовим!', 'Ready… Cook!'));
     st.arena.append(go);
     await wait(900);
     go.remove();
@@ -471,7 +472,7 @@ async function cook(dish: DishDef): Promise<void> {
   st.arena.replaceChildren();
   st.title.textContent = grade.label;
   st.hint.textContent = '';
-  say(st, grade.tier === 'perfect' ? 'Чудесно! Даже лучше, чем у мамы. Горжусь тобой!' : grade.tier === 'oops' ? 'Не переживай, дорогуша. Мама всё исправит!' : 'М-м-м, как вкусно пахнет!');
+  say(st, grade.tier === 'perfect' ? tr('Чудесно! Даже лучше, чем у мамы. Горжусь тобой!', 'Wonderful! Even better than Mama\'s. I\'m proud of you!') : grade.tier === 'oops' ? tr('Не переживай, дорогуша. Мама всё исправит!', 'Don\'t worry, dear. Mama will fix it!') : tr('М-м-м, как вкусно пахнет!', 'Mmm, that smells delicious!'));
   const done = S.dispatch({ type: 'cook', dish: dish.id, score });
   const stars = grade.tier === 'perfect' ? 3 : grade.tier === 'great' ? 2 : grade.tier === 'good' ? 1 : 0;
   st.arena.append(
@@ -485,7 +486,7 @@ async function cook(dish: DishDef): Promise<void> {
       h(
         'div',
         { class: 'inline', style: { justifyContent: 'center' } },
-        h('button', { class: 'btn green big', onclick: () => st.root.remove() }, 'Вкусно!'),
+        h('button', { class: 'btn green big', onclick: () => st.root.remove() }, tr('Вкусно!', 'Delicious!')),
         h(
           'button',
           {
@@ -495,7 +496,7 @@ async function cook(dish: DishDef): Promise<void> {
               openKitchen();
             },
           },
-          'Приготовить ещё',
+          tr('Приготовить ещё', 'Cook again'),
         ),
       ),
     ),

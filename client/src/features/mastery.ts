@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 // Crop mastery on the client: the Mastery tab in the Collections panel, and a
 // celebration card whenever a crop earns a star.
 
@@ -110,7 +111,7 @@ function celebrate(events: StarEvent[]): void {
     const xp = gained.reduce((n, x) => n + x.xp, 0);
     sfx.levelUp();
     confetti(e.star === MAX_MASTERY ? 140 : 70);
-    const m = openModal(e.star === MAX_MASTERY ? 'Crop Mastered!' : 'Mastery Star!', { narrow: true });
+    const m = openModal(e.star === MAX_MASTERY ? tr('Культура освоена!', 'Crop Mastered!') : tr('Звезда мастерства!', 'Mastery Star!'), { narrow: true });
     const sign = e.sign ? DECORATIONS[e.sign] : undefined;
     m.body.append(
       h(

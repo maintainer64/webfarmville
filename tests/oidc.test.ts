@@ -16,7 +16,7 @@ let farm: string;
 let farmServer: Server;
 let provider: Server;
 let expected: URLSearchParams;
-let subject = 'subject-1';
+const subject = 'subject-1';
 
 const urlOf = (server: Server) => 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
 const listen = (server: Server) => new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -72,7 +72,7 @@ afterAll(async () => {
   db.close();
 });
 
-test('OpenID checks state, restores the same farm and can link an existing account', async () => {
+test('OpenID checks state and restores the same farm', async () => {
   const start = await request('/api/auth/oidc/start');
   expected = new URL(start.headers.get('location')!).searchParams;
   const attempt = cookie(start, 'farm_oidc');
@@ -95,24 +95,13 @@ test('OpenID checks state, restores the same farm and can link an existing accou
   const me = await request('/api/me', { headers: { Cookie: cookie(reentered, 'farm_session') } });
   expect((await me.json()).state.name).toBe('Моя ферма');
 
-  const registered = await post('/api/auth/register', { username: 'already_here', password: 'some-password' });
-  const existing = cookie(registered, 'farm_session');
-  const cannotLink = await post('/api/auth/oidc/link', {}, existing);
-  expected = new URL((await cannotLink.json()).url).searchParams;
-  expect((await finish(cookie(cannotLink, 'farm_oidc') + '; ' + existing)).headers.get('location')).toBe('/?oidc=failed');
-
-  subject = 'existing-user-subject';
-  const link = await post('/api/auth/oidc/link', {}, existing);
-  expected = new URL((await link.json()).url).searchParams;
-  const linked = await finish(cookie(link, 'farm_oidc') + '; ' + existing);
-  expect(linked.headers.get('location')).toBe('/');
-  const next = await request('/api/me', { headers: { Cookie: cookie(linked, 'farm_session') } });
-  expect((await next.json()).user.username).toBe('already_here');
+  const link = await post('/api/auth/oidc/link', {}, cookie(reentered, 'farm_session'));
+  expect(link.status).toBe(404);
 });
 
 test('Yandex-only sign-in uses PKCE and only accepts a profile for the configured client', async () => {
   const openId = openIdFromEnv({
-    OIDC_PROVIDER: 'yandex', FARM_AUTH_MODE: 'federated', FARM_PUBLIC_URL: 'https://farm.example.org',
+    OIDC_PROVIDER: 'yandex', FARM_PUBLIC_URL: 'https://farm.example.org',
     OIDC_CLIENT_ID: 'test-yandex-client', OIDC_CLIENT_SECRET: 'test-yandex-secret',
   });
   const server = createServer(createApp(db, { openId }));
@@ -133,7 +122,9 @@ test('Yandex-only sign-in uses PKCE and only accepts a profile for the configure
     }
     if (url === 'https://login.yandex.ru/info?format=json') {
       expect(new Headers(init?.headers).get('Authorization')).toBe('OAuth yandex-token');
-      return Response.json({ client_id: profileClient, id: '12345', login: 'yandex_farmer' });
+      return Response.json({
+        client_id: profileClient, id: '12345', login: 'yandex.farmer', first_name: 'Мария', default_email: 'not-saved@example.org',
+      });
     }
     return actualFetch(input, init);
   });
@@ -150,9 +141,10 @@ test('Yandex-only sign-in uses PKCE and only accepts a profile for the configure
 
   try {
     expect(await (await send('/api/auth/options')).json()).toEqual({ openId: 'Яндекс ID', password: false });
-    for (const route of ['register', 'login']) expect((await send('/api/auth/' + route, { method: 'POST' })).status).toBe(403);
-    const old = await post('/api/auth/register', { username: 'old_farmer', password: 'some-password' });
-    const oldCookie = { Cookie: cookie(old, 'farm_session') };
+    for (const route of ['register', 'login']) expect((await send('/api/auth/' + route, { method: 'POST' })).status).toBe(404);
+    db.prepare(`INSERT INTO sessions (token, user_id, expires_at, federated)
+      SELECT 'obsolete-session', id, ?, 0 FROM users WHERE username = 'test_farmer'`).run(Date.now() + 60_000);
+    const oldCookie = { Cookie: 'farm_session=obsolete-session' };
     expect((await send('/api/me', { headers: oldCookie })).status).toBe(401);
 
     expect((await signIn()).headers.get('location')).toBe('/?oidc=failed');
@@ -161,12 +153,27 @@ test('Yandex-only sign-in uses PKCE and only accepts a profile for the configure
     expect(first.headers.get('location')).toBe('/');
     expect(first.headers.getSetCookie().find((value) => value.startsWith('farm_session='))).toContain('Secure');
     const firstMe = await (await send('/api/me', { headers: { Cookie: cookie(first, 'farm_session') } })).json();
-    expect(firstMe.user.username).toBe('yandex_farmer');
-    expect(firstMe.openId).toBeUndefined();
+    expect(firstMe.user.username).toMatch(/^farm_/);
+    expect(firstMe.user.displayName).toBe('Мария');
+    expect(firstMe.state.name).toBe('Ферма · Мария');
+    expect(JSON.stringify(firstMe)).not.toContain('not-saved@example.org');
 
+    db.prepare(`UPDATE farms SET state = json_set(state, '$.name', ?)
+      WHERE user_id = (SELECT id FROM users WHERE username = ?)`).run(`${firstMe.user.username}'s Farm`, firstMe.user.username);
     const again = await signIn();
-    const current = await (await send('/api/me', { headers: { Cookie: cookie(again, 'farm_session') } })).json();
+    const againCookie = cookie(again, 'farm_session');
+    const current = await (await send('/api/me', { headers: { Cookie: againCookie } })).json();
     expect(current.user).toEqual(firstMe.user);
+    expect(current.state.name).toBe('Ферма · Мария');
+
+    const renamed = await send('/api/actions', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: againCookie },
+      body: JSON.stringify({ actions: [{ type: 'rename', name: 'Тихий луг', t: Date.now() }] }),
+    });
+    expect((await renamed.json()).state.name).toBe('Тихий луг');
+    const back = await signIn();
+    const withCustomName = await (await send('/api/me', { headers: { Cookie: cookie(back, 'farm_session') } })).json();
+    expect(withCustomName.state.name).toBe('Тихий луг');
   } finally {
     fetchMock.mockRestore();
     await new Promise<void>((resolve) => server.close(() => resolve()));

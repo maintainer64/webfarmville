@@ -8,6 +8,7 @@ const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  display_name TEXT,
   pass_hash TEXT NOT NULL,
   salt TEXT NOT NULL,
   is_npc INTEGER NOT NULL DEFAULT 0,
@@ -87,6 +88,9 @@ export function openDb(file: string): DB {
   const sessionColumns = db.prepare('PRAGMA table_info(sessions)').all() as { name: string }[];
   if (!sessionColumns.some((column) => column.name === 'federated'))
     db.exec('ALTER TABLE sessions ADD COLUMN federated INTEGER NOT NULL DEFAULT 0');
+  const userColumns = db.prepare('PRAGMA table_info(users)').all() as { name: string }[];
+  if (!userColumns.some((column) => column.name === 'display_name'))
+    db.exec('ALTER TABLE users ADD COLUMN display_name TEXT');
   return db;
 }
 

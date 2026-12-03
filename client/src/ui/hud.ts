@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { CAN_SIZE, CROPS, EVENTS, EVENT_FEATURE_LIST, charmStars, farmCharm, needsAttention, waterLevel, xpForLevel } from '@farm/shared';
 import { artURL, hasArt, iconURL } from '../art';
 import { bus } from '../bus';
@@ -10,7 +11,7 @@ import { installRow } from './install';
 import { openDecor } from './decor';
 import { forFingers, isTouch, layout, onLayout, type Layout } from './layout';
 import { openKitchen, readyDishes } from './cooking';
-import { fmtNum, h, timeAgo } from '../util';
+import { fmtNum, h, nameOf, timeAgo } from '../util';
 import { LOCAL } from '../api';
 import { HUD_BUTTONS, HUD_PILLS, MODE_HINTS, catalogTabBadges } from '../features/registry';
 import {
@@ -71,17 +72,17 @@ function countTo(el: HTMLElement, to: number): void {
 const FEATURE_UNLOCK: Record<string, number> = { kitties: 3, fish: 3, journal: 3, friends: 4, town: 4, garage: 4, fair: 4, blooms: 5 };
 
 const TOOLS: { id: Tool | 'shop' | 'decor' | 'cook'; label: string; em: string; hint?: string }[] = [
-  { id: 'hand', label: 'Рука', em: '✋' },
-  { id: 'harvest', label: 'Сбор', em: '🧺' },
-  { id: 'plow', label: 'Грядки', em: '⛏️', hint: 'Нажмите на траву или проведите по ней, чтобы сделать грядки по 15 монет.' },
-  { id: 'seed', label: 'Семена', em: '🌱' },
-  { id: 'water', label: 'Полив', em: '💧', hint: 'Проведите по растущим культурам, чтобы полить их. Набрать воду можно из колодца или насоса.' },
-  { id: 'shop', label: 'Рынок', em: '🛒' },
-  { id: 'decor', label: 'Украшения', em: '🌷' },
-  { id: 'cook', label: 'Готовить', em: '🍳' },
-  { id: 'move', label: 'Перенести', em: '🔀', hint: 'Выберите предмет, затем место, куда его перенести.' },
-  { id: 'store', label: 'На склад', em: '📦', hint: 'Нажмите на украшение, чтобы убрать его на склад во вкладке «Украшения».' },
-  { id: 'sell', label: 'Продать', em: '💰', hint: 'Нажмите на предмет, чтобы продать его, или на грядку, чтобы убрать её.' },
+  { id: 'hand', label: tr('Рука', 'Hand'), em: '✋' },
+  { id: 'harvest', label: tr('Сбор', 'Harvest'), em: '🧺' },
+  { id: 'plow', label: tr('Грядки', 'Plow'), em: '⛏️', hint: tr('Нажмите на траву или проведите по ней, чтобы сделать грядки по 15 монет.', 'Tap or drag across the grass to plow plots for 15 coins each.') },
+  { id: 'seed', label: tr('Семена', 'Seeds'), em: '🌱' },
+  { id: 'water', label: tr('Полив', 'Water'), em: '💧', hint: tr('Проведите по растущим культурам, чтобы полить их. Набрать воду можно из колодца или насоса.', 'Drag across growing crops to water them. Refill at a well or pump.') },
+  { id: 'shop', label: tr('Рынок', 'Market'), em: '🛒' },
+  { id: 'decor', label: tr('Украшения', 'Decorations'), em: '🌷' },
+  { id: 'cook', label: tr('Готовить', 'Cook'), em: '🍳' },
+  { id: 'move', label: tr('Перенести', 'Move'), em: '🔀', hint: tr('Выберите предмет, затем место, куда его перенести.', 'Choose an item, then choose where to move it.') },
+  { id: 'store', label: tr('На склад', 'Store'), em: '📦', hint: tr('Нажмите на украшение, чтобы убрать его на склад во вкладке «Украшения».', 'Tap a decoration to put it in storage under Decorations.') },
+  { id: 'sell', label: tr('Продать', 'Sell'), em: '💰', hint: tr('Нажмите на предмет, чтобы продать его, или на грядку, чтобы убрать её.', 'Tap an item to sell it or a plot to remove it.') },
 ];
 
 export function mountHud({ store, goHome, zoom }: HudDeps): void {
@@ -97,11 +98,11 @@ export function mountHud({ store, goHome, zoom }: HudDeps): void {
   const farmName = h('span', { class: 'farm-name' });
   const levelPill = h(
     'div',
-    { class: 'pill level-pill', title: 'Уровень и опыт' },
+    { class: 'pill level-pill', title: tr('Уровень и опыт', 'Level and XP') },
     levelNum,
     h('div', null, farmName, h('div', { class: 'xpbar' }, xpFill), xpText),
   );
-  const coinPill = h('div', { class: 'pill', title: 'Coins' }, h('img', { class: 'ico', src: iconURL('coin') }), coins);
+  const coinPill = h('div', { class: 'pill', title: tr('Монеты', 'Coins') }, h('img', { class: 'ico', src: iconURL('coin') }), coins);
   // One pill per running event currency (e.g. candy at Halloween).
   const currencyPills = new Map<string, { pill: HTMLElement; count: HTMLElement }>();
   for (const f of EVENT_FEATURE_LIST) {
@@ -124,7 +125,7 @@ export function mountHud({ store, goHome, zoom }: HudDeps): void {
     { class: 'hud' },
     levelPill,
     coinPill,
-    h('div', { class: 'pill', title: 'Farm charm' }, h('img', { class: 'ico', src: iconURL('charm') }), charm, stars),
+    h('div', { class: 'pill', title: tr('Уют фермы', 'Farm charm') }, h('img', { class: 'ico', src: iconURL('charm') }), charm, stars),
     ...[...currencyPills.values()].map((c) => c.pill),
     ...HUD_PILLS,
   );
@@ -135,16 +136,16 @@ export function mountHud({ store, goHome, zoom }: HudDeps): void {
     const btn = h('button', { class: 'round-btn', onclick, 'aria-label': label }, uiIcon(key, em), badge, h('small', null, label));
     return { btn, badge };
   };
-  const quests = roundBtn('quests', '📜', 'Задания', openQuests);
-  const neighbors = roundBtn('neighbors', '🏘️', 'Соседи', openNeighbors);
-  const barn = roundBtn('barn', '🧺', 'Амбар', openBarn);
-  const orders = roundBtn('orders', '📋', 'Заказы', openOrders);
-  const daily = roundBtn('farm', '🏡', 'Ферма', openFarmhouse);
-  const catalog = roundBtn('collections', '📖', 'Коллекции', () => openCatalog());
+  const quests = roundBtn('quests', '📜', tr('Задания', 'Quests'), openQuests);
+  const neighbors = roundBtn('neighbors', '🏘️', tr('Соседи', 'Neighbors'), openNeighbors);
+  const barn = roundBtn('barn', '🧺', tr('Амбар', 'Barn'), openBarn);
+  const orders = roundBtn('orders', '📋', tr('Заказы', 'Orders'), openOrders);
+  const daily = roundBtn('farm', '🏡', tr('Ферма', 'Farm'), openFarmhouse);
+  const catalog = roundBtn('collections', '📖', tr('Коллекции', 'Collections'), () => openCatalog());
   const musicIcon = () => (audioSettings.music ? uiIcon('music', '🎵') : uiIcon('music_off', '🔇'));
   // On phones the Decor page gets a corner button instead of a dock slot.
-  const decor = roundBtn('decor', '🌷', 'Украшения', () => openDecor());
-  const music = roundBtn('music', '🎵', 'Музыка', () => {
+  const decor = roundBtn('decor', '🌷', tr('Украшения', 'Decorations'), () => openDecor());
+  const music = roundBtn('music', '🎵', tr('Музыка', 'Music'), () => {
     setMusic(!audioSettings.music);
     music.btn.firstChild!.replaceWith(musicIcon());
   });
@@ -153,7 +154,9 @@ export function mountHud({ store, goHome, zoom }: HudDeps): void {
   // Each new song gets a little name card, like a radio between tracks.
   const musicTitle = () => {
     const np = nowPlaying();
-    music.btn.title = audioSettings.music ? (np ? `Now playing: ${np.title}\nClick to turn the music off.` : 'Выключить музыку') : 'Включить музыку';
+  music.btn.title = audioSettings.music
+    ? (np ? tr(`Сейчас играет: ${np.title}\nНажмите, чтобы выключить музыку.`, `Now playing: ${np.title}\nClick to turn the music off.`) : tr('Выключить музыку', 'Turn music off'))
+    : tr('Включить музыку', 'Turn music on');
   };
   musicTitle();
   music.btn.addEventListener('mouseenter', musicTitle);
@@ -243,8 +246,8 @@ export function mountHud({ store, goHome, zoom }: HudDeps): void {
   const waterCount = h('span', { class: 'tool-count' });
   toolButtons.get('water')?.append(waterCount);
   const hintText = h('span');
-  const flipBtn = h('button', { class: 'hint-btn', onclick: () => ((tools.flip = !tools.flip), bus.emit('tool')) }, '↔ Повернуть');
-  const doneBtn = h('button', { class: 'hint-btn done', onclick: () => setTool('hand') }, '✓ Готово');
+  const flipBtn = h('button', { class: 'hint-btn', onclick: () => ((tools.flip = !tools.flip), bus.emit('tool')) }, tr('↔ Повернуть', '↔ Rotate'));
+  const doneBtn = h('button', { class: 'hint-btn done', onclick: () => setTool('hand') }, tr('✓ Готово', '✓ Done'));
   const hint = h('div', { class: 'mode-hint', style: { display: 'none' } }, hintText, flipBtn, doneBtn);
   // "5 things ready" is an invitation: tap it to pick up the basket.
   hint.addEventListener('click', (e) => {
@@ -255,20 +258,20 @@ export function mountHud({ store, goHome, zoom }: HudDeps): void {
   const zoomBox = h(
     'div',
     { class: 'zoom' },
-    h('button', { class: 'round-btn', onclick: () => zoom(1.2), 'aria-label': 'Zoom in' }, '+'),
-    h('button', { class: 'round-btn', onclick: () => zoom(1 / 1.2), 'aria-label': 'Zoom out' }, '−'),
+    h('button', { class: 'round-btn', onclick: () => zoom(1.2), 'aria-label': tr('Приблизить', 'Zoom in') }, '+'),
+    h('button', { class: 'round-btn', onclick: () => zoom(1 / 1.2), 'aria-label': tr('Отдалить', 'Zoom out') }, '−'),
   );
 
   // --- visit banner ---
   const visitWho = h('div', { class: 'who' });
   const visitSub = h('div', { class: 'sub' });
-  const giftBtn = h('button', { class: 'btn pink' }, '🎁 Подарок');
+  const giftBtn = h('button', { class: 'btn pink' }, tr('🎁 Подарок', '🎁 Gift'));
   const banner = h(
     'div',
     { class: 'visit-banner', style: { display: 'none' } },
     h('div', null, visitWho, visitSub),
     giftBtn,
-    h('button', { class: 'btn green', onclick: goHome }, '🏠 Домой'),
+    h('button', { class: 'btn green', onclick: goHome }, tr('🏠 Домой', '🏠 Home')),
   );
   giftBtn.addEventListener('click', () => {
     if (store.visit) openGiftPicker(store.visit.owner.username);
@@ -283,7 +286,7 @@ export function mountHud({ store, goHome, zoom }: HudDeps): void {
   const DOCK = new Set(['hand', 'harvest', 'seed', 'water', 'shop']);
   const trayTools = [...toolButtons].filter(([id]) => !DOCK.has(id) && id !== 'decor').map(([, b]) => b);
   const moreBadge = h('span', { class: 'badge', style: { display: 'none' } });
-  const moreTools = h('button', { class: 'tool more-tools', 'aria-label': 'More tools' }, h('span', { class: 'em' }, uiIcon('more_tools', '')), 'Ещё', moreBadge);
+  const moreTools = h('button', { class: 'tool more-tools', 'aria-label': tr('Другие инструменты', 'More tools') }, h('span', { class: 'em' }, uiIcon('more_tools', '')), tr('Ещё', 'More'), moreBadge);
   const tray = h('div', { class: 'tool-tray' });
   const closeTray = () => {
     tray.classList.remove('open');
@@ -310,10 +313,10 @@ export function mountHud({ store, goHome, zoom }: HudDeps): void {
   const drawerBack = h(
     'div',
     { class: 'drawer-back' },
-    h('div', { class: 'drawer' }, h('div', { class: 'drawer-handle' }), h('div', { class: 'drawer-title' }, 'Меню фермы'), drawerGrid, installRow()),
+    h('div', { class: 'drawer' }, h('div', { class: 'drawer-handle' }), h('div', { class: 'drawer-title' }, tr('Меню фермы', 'Farm menu')), drawerGrid, installRow()),
   );
   const closeDrawer = () => drawerBack.classList.remove('open');
-  const menu = roundBtn('menu', '', 'Меню', () => drawerBack.classList.add('open'));
+  const menu = roundBtn('menu', '', tr('Меню', 'Menu'), () => drawerBack.classList.add('open'));
   menu.btn.classList.add('menu-btn');
   drawerBack.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
@@ -415,35 +418,39 @@ export function mountHud({ store, goHome, zoom }: HudDeps): void {
     banner.style.display = visiting ? 'flex' : 'none';
     hint.style.display = 'none';
     if (visiting) {
-      visitWho.textContent = `Visiting ${visiting.state.name}`;
-      const helps = `Helps left today: ${visiting.helpsLeft}/5`;
-      const shared = visiting.sharedAt === undefined ? '' : `shared ${timeAgo(visiting.sharedAt, store.now())}`;
+      visitWho.textContent = tr(`В гостях на ферме «${visiting.state.name}»`, `Visiting ${visiting.state.name}`);
+      const helps = tr(`Можно помочь сегодня: ${visiting.helpsLeft}/5`, `Helps left today: ${visiting.helpsLeft}/5`);
+      const shared = visiting.sharedAt === undefined ? '' : tr(
+        `Ссылка создана ${timeAgo(visiting.sharedAt, store.now())}`, `shared ${timeAgo(visiting.sharedAt, store.now())}`,
+      );
       // A farm from a link on the server build is just for looking: there's no one there to help.
       const parts = visiting.sharedAt === undefined ? [helps] : LOCAL ? [helps, shared] : [shared];
-      visitSub.textContent = [`${visiting.owner.username.replace('_', ' ')}`, `Lv ${visiting.state.level}`, ...parts].join(' · ');
+      visitSub.textContent = [visiting.owner.displayName ?? visiting.owner.username.replace('_', ' '), tr(`Ур. ${visiting.state.level}`, `Lv. ${visiting.state.level}`), ...parts].join(' · ');
       giftBtn.style.display = visiting.sharedAt === undefined ? '' : 'none';
       giftBtn.disabled = visiting.giftSent;
-      giftBtn.textContent = visiting.giftSent ? '🎁 Подарок отправлен' : '🎁 Подарок';
+      giftBtn.textContent = visiting.giftSent ? tr('🎁 Подарок отправлен', '🎁 Gift sent') : tr('🎁 Подарок', '🎁 Gift');
     } else {
       let text = MODE_HINTS.map((f) => f()).find(Boolean) ?? '';
       if (text) {
         /* a feature's tool */
       } else if (tools.tool === 'harvest') {
         const n = needsAttention(st, store.now());
-        text = `🧺 ${n ? `${n} ready` : 'Пока ничего не созрело'} · ${isTouch() ? 'Проведите по урожаю · перемещайтесь двумя пальцами' : 'Проведите по ферме, чтобы собрать урожай · Esc — отмена'}`;
-      } else if (tools.tool === 'seed') text = `🌱 Planting ${seed?.name ?? ''} · ${isTouch() ? 'Проведите по грядкам · перемещайтесь двумя пальцами' : 'Проведите по грядкам, чтобы посадить семена · Esc — отмена'}`;
-      else if (tools.tool === 'plow') text = `⛏️ Plowing · ${isTouch() ? 'Проведите по траве · перемещайтесь двумя пальцами' : 'Проведите по траве, чтобы сделать грядки · Esc — отмена'}`;
+        text = `🧺 ${n ? tr(`Готово к сбору: ${n}`, `${n} ready`) : tr('Пока ничего не созрело', 'Nothing is ready yet')} · ${isTouch() ? tr('Проведите по урожаю · перемещайтесь двумя пальцами', 'Drag to harvest · use two fingers to move') : tr('Проведите по ферме, чтобы собрать урожай · Esc — отмена', 'Drag to harvest · Esc cancels')}`;
+      } else if (tools.tool === 'seed') {
+        const crop = seed ? nameOf(seed.id) : '';
+        text = `🌱 ${tr(`Посев: ${crop}`, `Planting ${crop}`)} · ${isTouch() ? tr('Проведите по грядкам · перемещайтесь двумя пальцами', 'Drag over plots · use two fingers to move') : tr('Проведите по грядкам, чтобы посадить семена · Esc — отмена', 'Drag over plots to sow · Esc cancels')}`;
+      } else if (tools.tool === 'plow') text = `⛏️ ${tr('Грядки', 'Plowing')} · ${isTouch() ? tr('Проведите по траве · перемещайтесь двумя пальцами', 'Drag over grass · use two fingers to move') : tr('Проведите по траве, чтобы сделать грядки · Esc — отмена', 'Drag over grass to plow · Esc cancels')}`;
       else if (tools.tool === 'water') {
         const lvl = waterLevel(st, store.now());
-        text = lvl ? `💧 ${lvl}/${CAN_SIZE} in your can · ${isTouch() ? 'Проведите по растущим культурам' : 'Проведите по растущим культурам · Esc — отмена'}` : '💧 Лейка пуста. Наберите воду из колодца или насоса либо подождите.';
+        text = lvl ? `💧 ${tr(`Вода: ${lvl}/${CAN_SIZE}`, `${lvl}/${CAN_SIZE} in your can`)} · ${isTouch() ? tr('Проведите по растущим культурам', 'Drag over growing crops') : tr('Проведите по растущим культурам · Esc — отмена', 'Drag over growing crops · Esc cancels')}` : tr('💧 Лейка пуста. Наберите воду из колодца или насоса либо подождите.', '💧 Your watering can is empty. Refill it at a well or pump, or wait.');
       }
-      else if (tools.tool === 'place') text = '📍 Размещение · R — повернуть · правая кнопка или Esc — отменить';
-      else if (tools.tool === 'move') text = tools.moving ? '🔀 Выберите свободное место · R — повернуть' : '🔀 Выберите, что переместить';
-      else if (tools.tool === 'store') text = '📦 Выберите украшение для хранения';
-      else if (tools.tool === 'sell') text = '💰 Выберите, что продать';
+      else if (tools.tool === 'place') text = tr('📍 Размещение · R — повернуть · правая кнопка или Esc — отменить', '📍 Placing · R rotates · right click or Esc cancels');
+      else if (tools.tool === 'move') text = tools.moving ? tr('🔀 Выберите свободное место · R — повернуть', '🔀 Choose a free spot · R rotates') : tr('🔀 Выберите, что переместить', '🔀 Choose something to move');
+      else if (tools.tool === 'store') text = tr('📦 Выберите украшение для хранения', '📦 Choose a decoration to store');
+      else if (tools.tool === 'sell') text = tr('💰 Выберите, что продать', '💰 Choose something to sell');
       else {
         const n = needsAttention(st, store.now());
-        if (n) text = `✨ ${n} thing${n === 1 ? '' : 's'} ready · ${isTouch() ? 'tap' : 'click'} here to harvest`;
+        if (n) text = tr(`✨ Готово к сбору: ${n} · нажмите, чтобы собрать`, `✨ Ready to harvest: ${n} · ${isTouch() ? 'tap' : 'click'} here`);
       }
       if (text) {
         const touch = isTouch();

@@ -1,3 +1,6 @@
+import { tr } from '../i18n';
+import { languagePicker } from './language';
+import { questText } from '../quest-text';
 import {
   ANIMAL_LIST,
   BABY_ANIMALS,
@@ -51,7 +54,7 @@ import { confetti, interacting, openModal, toast } from './dom';
 import { forFingers, isTouch } from './layout';
 import { downloadBackup, pickBackup } from './backup';
 import { shareInvite } from '../share';
-import { LOCAL, openIdLink } from '../api';
+import { LOCAL } from '../api';
 import { portrait } from './villager';
 import { eventLive as liveEvent } from '../events';
 import { bus } from '../bus';
@@ -120,12 +123,12 @@ export function openShop(tab: Exclude<ShopTab, 'decor'> = 'seeds'): void {
   let babies = false;
   const tabs = tabsBar<ShopTab>(
     [
-      { id: 'seeds', label: '🌱 Семена' },
-      { id: 'trees', label: '🌳 Деревья' },
-      { id: 'animals', label: '🐮 Животные' },
-      { id: 'buildings', label: '🏠 Постройки' },
-      { id: 'land', label: '🗺️ Земля' },
-      { id: 'decor', label: '🌷 Украшения ›' },
+      { id: 'seeds', label: tr('🌱 Семена', '🌱 Seeds') },
+      { id: 'trees', label: tr('🌳 Деревья', '🌳 Trees') },
+      { id: 'animals', label: tr('🐮 Животные', '🐮 Animals') },
+      { id: 'buildings', label: tr('🏠 Постройки', '🏠 Buildings') },
+      { id: 'land', label: tr('🗺️ Земля', '🗺️ Land') },
+      { id: 'decor', label: tr('🌷 Украшения ›', '🌷 Decorations ›') },
     ],
     current,
     (t) => {
@@ -140,7 +143,7 @@ export function openShop(tab: Exclude<ShopTab, 'decor'> = 'seeds'): void {
     },
   );
   const m = liveModal(
-    'Рынок',
+    tr('Рынок', 'Market'),
     (body) => {
       const st = S.state;
       if (current === 'seeds') {
@@ -153,11 +156,11 @@ export function openShop(tab: Exclude<ShopTab, 'decor'> = 'seeds'): void {
               name: c.event ? `🎃 ${nameOf(c.id)}` : nameOf(c.id),
               price: seedCost(st, c),
               locked: levelLock(c.level),
-              meta: [`⏱ ${fmtDuration(c.growSec * 1000)} · +${c.xp} XP`, `Harvest worth\u00a0${c.yield * ITEMS[c.id].sell}`, masteryLine(c.id)],
+              meta: [`⏱ ${fmtDuration(c.growSec * 1000)} · +${c.xp} XP`, tr(`Стоимость урожая: ${c.yield * ITEMS[c.id].sell}`, `Harvest worth\u00a0${c.yield * ITEMS[c.id].sell}`), masteryLine(c.id)],
               onClick: () => {
                 setTool('seed', { seed: c.id });
                 m.close();
-                toast(forFingers(`Выбрано: ${nameOf(c.id)}. Проведите по грядкам, чтобы посеять.`), 'info');
+                toast(forFingers(tr(`Выбрано: ${nameOf(c.id)}. Проведите по грядкам, чтобы посеять.`, `Selected ${nameOf(c.id)}. Drag over plots to sow.`)), 'info');
               },
             }),
           );
@@ -179,18 +182,18 @@ export function openShop(tab: Exclude<ShopTab, 'decor'> = 'seeds'): void {
               },
               label,
             );
-          body.append(h('div', { class: 'chips' }, chip('🐮 Взрослые', false), chip('🍼 Детёныши', true)));
+          body.append(h('div', { class: 'chips' }, chip(tr('🐮 Взрослые', '🐮 Adults'), false), chip(tr('🍼 Детёныши', '🍼 Young animals'), true)));
           if (babies) {
-            body.append(h('div', { class: 'nu-hint' }, '🍼 Детёныши стоят вдвое дешевле. Гладьте их каждый час, чтобы они выросли и стали приносить продукты. Рядом с яслями забота считается вдвойне.'));
+            body.append(h('div', { class: 'nu-hint' }, tr('🍼 Детёныши стоят вдвое дешевле. Гладьте их каждый час, чтобы они выросли и стали приносить продукты. Рядом с яслями забота считается вдвойне.', '🍼 Young animals cost half as much. Cuddle them every hour to help them grow. Cuddles count twice near the nursery.')));
             for (const p of ANIMAL_LIST.filter((a) => BABY_ANIMALS.includes(a.id))) {
               const baby = BABY_NAMES[p.id];
               grid.append(
                 card({
                   img: artURL(`animal:${p.id}`),
-                  name: `Детёныш · ${baby}`,
+                  name: tr(`Детёныш · ${baby}`, `Young animal · ${baby}`),
                   price: babyPrice(p),
                   locked: levelLock(p.level),
-                  meta: [`🍼 Grows up in ${fmtDuration(babyGrowMs(p))}`, `Then makes ${nameOf(p.product)}`],
+                  meta: [tr(`🍼 Вырастет через ${fmtDuration(babyGrowMs(p))}`, `🍼 Grows up in ${fmtDuration(babyGrowMs(p))}`), tr(`Затем даёт: ${nameOf(p.product)}`, `Then makes ${nameOf(p.product)}`)],
                   onClick: () => startPlacing(p.id, `baby ${baby.toLowerCase()}`, 'shop', m.close, true),
                 }),
               );
@@ -226,7 +229,7 @@ export function openShop(tab: Exclude<ShopTab, 'decor'> = 'seeds'): void {
               locked: levelLock(b.level),
               owned: owned(b.id),
               charm: b.charm,
-              meta: [`Makes ${b.recipes.map((r) => nameOf(r.output)).join(', ')}`],
+              meta: [tr(`Производит: ${b.recipes.map((r) => nameOf(r.output)).join(', ')}`, `Makes ${b.recipes.map((r) => nameOf(r.output)).join(', ')}`)],
               onClick: () => startPlacing(b.id, b.name, 'shop', m.close),
             }),
           );
@@ -242,8 +245,8 @@ export function openShop(tab: Exclude<ShopTab, 'decor'> = 'seeds'): void {
             h(
               'div',
               { class: 'grow' },
-              h('div', { class: 'title' }, `Your farm is ${st.size}×${st.size}`),
-              h('div', { class: 'sub' }, next ? `Next: ${next.size}×${next.size} (level ${next.level})` : 'Ферма достигла максимального размера!'),
+              h('div', { class: 'title' }, tr(`Размер фермы: ${st.size}×${st.size}`, `Your farm is ${st.size}×${st.size}`)),
+              h('div', { class: 'sub' }, next ? tr(`Следующий размер: ${next.size}×${next.size} (ур. ${next.level})`, `Next: ${next.size}×${next.size} (level ${next.level})`) : tr('Ферма достигла максимального размера!', 'Your farm has reached its maximum size!')),
             ),
             next
               ? h(
@@ -254,12 +257,12 @@ export function openShop(tab: Exclude<ShopTab, 'decor'> = 'seeds'): void {
                     onclick: () => {
                       if (S.dispatch({ type: 'expand' })) {
                         confetti(80);
-                        toast(`Your farm grew to ${next.size}×${next.size}!`, 'good');
+                        toast(tr(`Ферма выросла до ${next.size}×${next.size}!`, `Your farm grew to ${next.size}×${next.size}!`), 'good');
                         m.close();
                       }
                     },
                   },
-                  'Расширить · ',
+                  tr('Расширить · ', 'Expand · '),
                   coin(),
                   fmtNum(next.cost),
                 )
@@ -278,9 +281,9 @@ function masteryLine(crop: string): HTMLElement {
   const next = masteryProgress(S.state, crop);
   return h(
     'span',
-    { class: 'mastery-line', title: next ? `${next.have} / ${next.need} harvests to mastery star ${next.star}` : 'Освоено!' },
+    { class: 'mastery-line', title: next ? `${next.have} / ${next.need} harvests to mastery star ${next.star}` : tr('Освоено!', 'Mastered!') },
     h('span', { class: 'ms-stars' }, '★'.repeat(stars), h('span', { class: 'ms-off' }, '★'.repeat(3 - stars))),
-    next ? ` ${fmtNum(Math.min(next.have, next.need))}/${fmtNum(next.need)}` : ' Освоено',
+    next ? ` ${fmtNum(Math.min(next.have, next.need))}/${fmtNum(next.need)}` : tr(' Освоено', ' Mastered'),
   );
 }
 
@@ -288,7 +291,7 @@ function masteryLine(crop: string): HTMLElement {
 // Seed picker (from clicking an empty plot)
 
 export function openSeedPicker(plotId: string | null): void {
-  const m = openModal('Посадить семена', { icon: iconURL('strawberry') });
+  const m = openModal(tr('Посадить семена', 'Plant seeds'), { icon: iconURL('strawberry') });
   const grid = h('div', { class: 'grid' });
   // What you can plant now, plus a peek at the next two crops (the Market lists them all).
   const peek = new Set(CROP_LIST.filter((c) => !c.event && c.level > S.state.level).slice(0, 2).map((c) => c.id));
@@ -301,12 +304,12 @@ export function openSeedPicker(plotId: string | null): void {
         name: nameOf(c.id),
         price: seedCost(S.state, c),
         locked: levelLock(c.level),
-        meta: [`⏱ ${fmtDuration(c.growSec * 1000)} · +${c.xp} XP`, `Harvest worth\u00a0${c.yield * ITEMS[c.id].sell}`, masteryLine(c.id)],
+        meta: [`⏱ ${fmtDuration(c.growSec * 1000)} · +${c.xp} XP`, tr(`Стоимость урожая: ${c.yield * ITEMS[c.id].sell}`, `Harvest worth\u00a0${c.yield * ITEMS[c.id].sell}`), masteryLine(c.id)],
         onClick: () => {
           setTool('seed', { seed: c.id });
           if (plotId) S.dispatch({ type: 'plant', id: plotId, crop: c.id });
           m.close();
-          toast(`Семена: ${nameOf(c.id)}. Нажмите на грядки или проведите по ним, чтобы посеять.`, 'info');
+          toast(tr(`Семена: ${nameOf(c.id)}. Нажмите на грядки или проведите по ним, чтобы посеять.`, `Seeds: ${nameOf(c.id)}. Tap or drag over plots to sow.`), 'info');
         },
       }),
     );
@@ -320,12 +323,12 @@ export function openSeedPicker(plotId: string | null): void {
 const CAT_LABEL: Record<ItemCategory, string> = {
   crop: '🌾 Crops',
   fruit: '🍎 Fruit',
-  animal: '🥚 Animal goods',
-  good: '🧺 Crafted goods',
-  dish: '🍲 Home cooking',
+  animal: tr('🥚 Продукты с фермы', '🥚 Animal goods'),
+  good: tr('🧺 Изделия', '🧺 Crafted goods'),
+  dish: tr('🍲 Готовые блюда', '🍲 Home cooking'),
   fish: '🐟 Fish',
   bug: '🦋 Critters',
-  special: '🎟️ Event tokens',
+  special: tr('🎟️ Праздничные жетоны', '🎟️ Event tokens'),
 };
 
 /** How many of each crop or good "Sell extras" leaves in the barn. */
@@ -347,7 +350,7 @@ function extras(): Record<string, number> {
 
 export function openBarn(): void {
   liveModal(
-    'Амбар и рынок',
+    tr('Амбар и рынок', 'Barn and market'),
     (body) => {
       const inv = S.state.inventory;
       let any = false;
@@ -360,7 +363,7 @@ export function openBarn(): void {
         btn.onclick = () => {
           if (!armed) {
             armed = true;
-            btn.textContent = 'Нажмите ещё раз, чтобы продать';
+            btn.textContent = tr('Нажмите ещё раз, чтобы продать', 'Tap again to sell');
             setTimeout(() => {
               armed = false;
               if (btn.isConnected) btn.textContent = `Sell · ${fmtNum(extraCoins)}`;
@@ -377,7 +380,7 @@ export function openBarn(): void {
             h(
               'div',
               { class: 'grow' },
-              h('div', { class: 'title' }, 'Продать лишнее'),
+              h('div', { class: 'title' }, tr('Продать лишнее', 'Sell surplus')),
               h('div', { class: 'sub' }, `Keeps ${KEEP_SPARE} of each for crafting and cooking, or more if an order needs it.`),
             ),
             btn,
@@ -401,11 +404,11 @@ export function openBarn(): void {
                 'div',
                 { class: 'grow' },
                 h('div', { class: 'title' }, `${nameOf(it.id)}\u00a0×${qty}`),
-                h('div', { class: 'sub' }, cat === 'special' ? 'Можно потратить в сезонном магазине' : `Sells for ${it.sell} each${bonus ? ' (+10%)' : ''}`),
+                h('div', { class: 'sub' }, cat === 'special' ? tr('Можно потратить в сезонном магазине', 'Spend at the seasonal shop') : `Sells for ${it.sell} each${bonus ? ' (+10%)' : ''}`),
               ),
               cat === 'special'
                 ? null
-                : h('button', { class: 'btn small', onclick: () => S.dispatch({ type: 'sellItem', item: it.id, qty: 1 }) }, 'Продать 1'),
+                : h('button', { class: 'btn small', onclick: () => S.dispatch({ type: 'sellItem', item: it.id, qty: 1 }) }, tr('Продать 1', 'Sell one')),
               qty > 1 && cat !== 'special'
                 ? h(
                     'button',
@@ -421,13 +424,13 @@ export function openBarn(): void {
       if (gifts > 0) {
         any = true;
         body.append(
-          h('div', { class: 'section-title' }, '🎁 Подарки с сюрпризом'),
+          h('div', { class: 'section-title' }, tr('🎁 Подарки с сюрпризом', '🎁 Mystery gifts')),
           h(
             'div',
             { class: 'row item-row gift-row' },
             h('img', { src: iconURL('mystery_gift'), class: 'wiggle' }),
-            h('div', { class: 'grow' }, h('div', { class: 'title' }, `Mystery Gift ×${gifts}`), h('div', { class: 'sub' }, 'Находки с фермы. Что внутри?')),
-            h('button', { class: 'btn pink', onclick: () => S.dispatch({ type: 'openGift' }) }, 'Открыть!'),
+            h('div', { class: 'grow' }, h('div', { class: 'title' }, `Mystery Gift ×${gifts}`), h('div', { class: 'sub' }, tr('Находки с фермы. Что внутри?', 'Found on the farm. What\'s inside?'))),
+            h('button', { class: 'btn pink', onclick: () => S.dispatch({ type: 'openGift' }) }, tr('Открыть!', 'Open!')),
           ),
         );
       }
@@ -435,17 +438,17 @@ export function openBarn(): void {
       if (boxed) {
         any = true;
         body.append(
-          h('div', { class: 'section-title' }, '📦 Украшения на складе'),
+          h('div', { class: 'section-title' }, tr('📦 Украшения на складе', '📦 Stored decorations')),
           h(
             'div',
             { class: 'row item-row' },
             h('img', { src: artURL('ui:decor'), alt: '' }),
-            h('div', { class: 'grow' }, h('div', { class: 'title' }, `${fmtNum(boxed)} in storage`), h('div', { class: 'sub' }, 'Они ждут вас во вкладке «Украшения».')),
-            h('button', { class: 'btn small green', onclick: () => (closeTop(), openDecor({ tab: 'storage' })) }, 'Открыть склад'),
+            h('div', { class: 'grow' }, h('div', { class: 'title' }, `${fmtNum(boxed)} in storage`), h('div', { class: 'sub' }, tr('Они ждут вас во вкладке «Украшения».', 'Find them under Decorations.'))),
+            h('button', { class: 'btn small green', onclick: () => (closeTop(), openDecor({ tab: 'storage' })) }, tr('Открыть склад', 'Open storage')),
           ),
         );
       }
-      if (!any) body.append(h('div', { class: 'empty' }, 'Амбар пуст. Соберите урожай! 🌾'));
+      if (!any) body.append(h('div', { class: 'empty' }, tr('Амбар пуст. Соберите урожай! 🌾', 'Your barn is empty. Harvest some crops! 🌾')));
     },
     { icon: iconURL('wheat') },
   );
@@ -466,9 +469,9 @@ export function readyOrders(): number {
 
 export function openOrders(): void {
   liveModal(
-    'Доска заказов',
+    tr('Доска заказов', 'Order board'),
     (body) => {
-      body.append(h('div', { class: 'sub', style: { fontWeight: '800', color: 'var(--muted)', marginBottom: '10px' } }, 'Жители платят за доставку, а иногда добавляют небольшой подарок.'));
+      body.append(h('div', { class: 'sub', style: { fontWeight: '800', color: 'var(--muted)', marginBottom: '10px' } }, tr('Жители платят за доставку, а иногда добавляют небольшой подарок.', 'Villagers pay for deliveries and sometimes include a gift.')));
       const grid = h('div', { class: 'orders' });
       for (const o of S.state.orders ?? []) {
         let ok = true;
@@ -509,9 +512,9 @@ export function openOrders(): void {
                     }
                   },
                 },
-                'Доставить',
+                tr('Доставить', 'Deliver'),
               ),
-              h('button', { class: 'btn small', title: 'Swap for a new order', onclick: () => S.dispatch({ type: 'skipOrder', order: o.id }) }, '↻'),
+              h('button', { class: 'btn small', title: tr('Заменить заказ', 'Swap for a new order'), onclick: () => S.dispatch({ type: 'skipOrder', order: o.id }) }, '↻'),
             ),
           ),
         );
@@ -525,18 +528,18 @@ export function openOrders(): void {
 /** Celebrate unwrapping a mystery gift. */
 export function showUnwrap(item: string): void {
   const d = DECORATIONS[item];
-  const m = openModal('Подарок с сюрпризом!', { narrow: true });
+  const m = openModal(tr('Подарок с сюрпризом!', 'Mystery gift!'), { narrow: true });
   m.body.append(
     h(
       'div',
       { class: 'levelup' },
       h('div', { class: 'unwrap-art' }, h('img', { src: artURL(`deco:${item}`) })),
       h('div', { style: { fontWeight: '900', fontSize: '20px' } }, d?.name ?? item),
-      d?.charm ? h('div', { class: 'sub', style: { fontWeight: '800', color: 'var(--muted)', margin: '4px 0 12px' } }, `💗 +${d.charm} charm · added to your barn`) : null,
+      d?.charm ? h('div', { class: 'sub', style: { fontWeight: '800', color: 'var(--muted)', margin: '4px 0 12px' } }, tr(`💗 +${d.charm} к уюту · подарок в амбаре`, `💗 +${d.charm} charm · added to your barn`)) : null,
       h(
         'div',
         { class: 'inline', style: { justifyContent: 'center' } },
-        h('button', { class: 'btn', onclick: () => m.close() }, 'Оставить'),
+        h('button', { class: 'btn', onclick: () => m.close() }, tr('Оставить', 'Keep')),
         h(
           'button',
           {
@@ -547,7 +550,7 @@ export function showUnwrap(item: string): void {
               startPlacing(item, d?.name ?? item, 'inventory', () => {});
             },
           },
-          'Поставить сейчас',
+          tr('Поставить сейчас', 'Place now'),
         ),
       ),
     ),
@@ -575,7 +578,7 @@ export function openBuilding(id: string): void {
       for (let i = 0; i < slots; i++) {
         const job = b.queue[i];
         if (!job) {
-          queue.append(h('div', { class: 'slot' }, h('div', { style: { height: '34px', fontSize: '22px' } }, '·'), 'Свободное место'));
+          queue.append(h('div', { class: 'slot' }, h('div', { style: { height: '34px', fontSize: '22px' } }, '·'), tr('Свободное место', 'Free space')));
           continue;
         }
         const done = job.end <= now;
@@ -586,7 +589,7 @@ export function openBuilding(id: string): void {
             { class: `slot filled${done ? ' ready' : ''}` },
             h('img', { src: iconURL(recipe?.output ?? job.recipe) }),
             h('div', null, nameOf(recipe?.output ?? job.recipe)),
-            h('div', null, done ? '✅ Готово' : fmtDuration(job.end - now)),
+            h('div', null, done ? tr('✅ Готово', '✅ Ready') : fmtDuration(job.end - now)),
           ),
         );
       }
@@ -594,13 +597,13 @@ export function openBuilding(id: string): void {
         h(
           'div',
           { class: 'section-title' },
-          `Production (${b.queue.length}/${slots})`,
+          tr(`Производство (${b.queue.length}/${slots})`, `Production (${b.queue.length}/${slots})`),
           st.done
-            ? h('button', { class: 'btn small green', onclick: () => S.dispatch({ type: 'collectCrafts', id }) }, `Collect ${st.done}`)
+            ? h('button', { class: 'btn small green', onclick: () => S.dispatch({ type: 'collectCrafts', id }) }, tr(`Забрать: ${st.done}`, `Collect ${st.done}`))
             : null,
         ),
         queue,
-        h('div', { class: 'section-title' }, 'Рецепты'),
+        h('div', { class: 'section-title' }, tr('Рецепты', 'Recipes')),
       );
       for (const r of def.recipes) {
         const inputs = h('div', { class: 'inputs' });
@@ -636,7 +639,7 @@ export function openBuilding(id: string): void {
                 disabled: !ok || st.freeSlots === 0,
                 onclick: () => S.dispatch({ type: 'craft', id, recipe: r.id }),
               },
-              'Изготовить',
+              tr('Изготовить', 'Make'),
             ),
           ),
         );
@@ -658,7 +661,7 @@ function rewardLine(reward: { coins: number; xp: number; items?: Record<string, 
   return h(
     'div',
     { class: 'reward' },
-    'Награда:',
+    tr('Награда:', 'Reward:'),
     reward.coins ? h('span', null, h('img', { src: iconURL('coin') }), fmtNum(reward.coins)) : null,
     reward.xp ? h('span', null, h('img', { src: iconURL('xp') }), `${reward.xp} XP`) : null,
     ...Object.entries(reward.items ?? {}).map(([id, n]) => h('span', null, h('img', { src: iconURL(id) }), `×${n}`)),
@@ -667,11 +670,11 @@ function rewardLine(reward: { coins: number; xp: number; items?: Record<string, 
 
 export function openQuests(): void {
   liveModal(
-    'Задания',
+    tr('Задания', 'Quests'),
     (body) => {
       const qs = S.state.quests;
       if (!qs.active.length) {
-        body.append(h('div', { class: 'empty' }, 'Пока заданий нет. Повысьте уровень, чтобы открыть новые! 🌟'));
+        body.append(h('div', { class: 'empty' }, tr('Пока заданий нет. Повысьте уровень, чтобы открыть новые! 🌟', 'No quests yet. Level up to unlock more! 🌟')));
       }
       for (const id of qs.active) {
         const q = QUESTS[id];
@@ -682,7 +685,7 @@ export function openQuests(): void {
             'div',
             { class: 'goal' },
             h('span', { class: `check${g.have >= g.need ? ' on' : ''}` }),
-            ` ${g.label} (${fmtNum(g.have)}/${fmtNum(g.need)})`,
+            ` ${questText(g.label)} (${fmtNum(g.have)}/${fmtNum(g.need)})`,
             h('div', { class: 'progress' }, h('div', { style: { width: `${(g.have / g.need) * 100}%` } })),
           ),
         );
@@ -694,8 +697,8 @@ export function openQuests(): void {
             h(
               'div',
               { style: { flex: '1' } },
-              h('div', { style: { fontWeight: '900', fontSize: '16px' } }, q.title),
-              h('div', { class: 'text' }, `“${q.text}” · ${q.giver}`),
+              h('div', { style: { fontWeight: '900', fontSize: '16px' } }, questText(q.title)),
+              h('div', { class: 'text' }, `“${questText(q.text)}” · ${q.giver}`),
               ...goals,
               rewardLine(q.reward),
             ),
@@ -710,11 +713,12 @@ export function openQuests(): void {
                       onclick: () => {
                         if (S.dispatch({ type: 'claimQuest', quest: id })) {
                           confetti(40);
-                          toast(`Задание выполнено: «${q.title}»!`, 'good');
+                          const title = questText(q.title);
+                          toast(tr(`Задание выполнено: «${title}»!`, `Quest completed: “${title}”!`), 'good');
                         }
                       },
                     },
-                    'Забрать!',
+                    tr('Забрать!', 'Claim!'),
                   ),
                 )
               : null,
@@ -751,19 +755,19 @@ export async function visit(username: string): Promise<void> {
     // Planting or placing makes no sense on someone else's farm.
     setTool('hand');
     recenter();
-    toast(forFingers(`Вы в гостях у ${username}. Нажимайте на ✨ и 💧, чтобы помочь.`), 'good');
+    toast(forFingers(tr(`Вы в гостях у ${username}. Нажимайте на ✨ и 💧, чтобы помочь.`, `Visiting ${username}. Tap ✨ and 💧 to help.`)), 'good');
   }
 }
 
 export function openNeighbors(): void {
-  const input = h('input', { class: 'field', placeholder: "Neighbor's farmer name", maxlength: 16 });
+  const input = h('input', { class: 'field', placeholder: tr('Имя соседа для приглашений', "Neighbor's farmer name"), maxlength: 16 });
   const add = async () => {
     const name = input.value.trim();
     if (!name) return;
     try {
       const { api } = await import('../api');
       const res = await api.requestFriend(name);
-      toast(res.status === 'friends' ? `You and ${res.username} are now neighbors!` : `Request sent to ${res.username}`, 'good');
+      toast(res.status === 'friends' ? tr(`Теперь ${res.username} в списке соседей!`, `You and ${res.username} are now neighbors!`) : tr(`Запрос отправлен: ${res.username}`, `Request sent to ${res.username}`), 'good');
       input.value = '';
       await S.refreshSocial();
     } catch (err) {
@@ -776,31 +780,31 @@ export function openNeighbors(): void {
   const invite = h(
     'div',
     { class: 'invite-card' },
-    h('div', { class: 'grow' }, h('div', { class: 'title' }, '💌 Пригласить друга'), h('div', { class: 'sub' }, 'Отправьте ссылку на ферму. Она покажет, как ферма выглядит сейчас. После перестройки отправьте новую ссылку.')),
-    h('button', { class: 'btn green small', onclick: () => void shareInvite(S) }, '🔗 Поделиться ссылкой'),
+    h('div', { class: 'grow' }, h('div', { class: 'title' }, tr('💌 Пригласить друга', '💌 Invite a friend')), h('div', { class: 'sub' }, tr('Отправьте ссылку на ферму. Она покажет, как ферма выглядит сейчас. После перестройки отправьте новую ссылку.', 'Share a link to show what your farm looks like now. Send a new link after making changes.'))),
+    h('button', { class: 'btn green small', onclick: () => void shareInvite(S) }, tr('🔗 Поделиться ссылкой', '🔗 Share a link')),
   );
   const top = LOCAL
-    ? h('div', null, invite, h('div', { class: 'muted small center', style: { margin: '0 0 12px' } }, 'Откройте ссылку друга, чтобы добавить его сюда. Жители тоже всегда рады вам!'))
+    ? h('div', null, invite, h('div', { class: 'muted small center', style: { margin: '0 0 12px' } }, tr('Откройте ссылку друга, чтобы добавить его сюда. Жители тоже всегда рады вам!', 'Open a friend\'s link to add them here. The villagers will be happy to see you too!')))
     : h(
     'div',
     null,
-    h('div', { class: 'section-title' }, '➕ Добавить соседа'),
-    h('div', { class: 'inline' }, input, h('button', { class: 'btn green', onclick: add }, 'Пригласить')),
-    h('div', { class: 'sub', style: { fontSize: '12px', color: 'var(--muted)', fontWeight: '800', margin: '6px 0 12px' } }, `Ваше имя для приглашений: ${S.username}`),
+    h('div', { class: 'section-title' }, tr('➕ Добавить соседа', '➕ Add a neighbor')),
+    h('div', { class: 'inline' }, input, h('button', { class: 'btn green', onclick: add }, tr('Пригласить', 'Invite'))),
+    h('div', { class: 'sub', style: { fontSize: '12px', color: 'var(--muted)', fontWeight: '800', margin: '6px 0 12px' } }, tr(`Ваше имя для приглашений: ${S.username}`, `Your name for invitations: ${S.username}`)),
     invite,
   );
   void S.refreshSocial().then(() => setTimeout(() => import('../api').then(({ api }) => api.seenNotifications()), 1500));
 
   liveModal(
-    'Соседи',
+    tr('Соседи', 'Neighbors'),
     (body) => {
       const s = S.social;
       if (!s) {
-        body.append(h('div', { class: 'empty' }, 'Загрузка…'));
+        body.append(h('div', { class: 'empty' }, tr('Загрузка…', 'Loading…')));
         return;
       }
       if (s.gifts.length) {
-        body.append(h('div', { class: 'section-title' }, '🎁 Подарки для вас'));
+        body.append(h('div', { class: 'section-title' }, tr('🎁 Подарки для вас', '🎁 Gifts for you')));
         for (const g of s.gifts) {
           body.append(
             h(
@@ -808,13 +812,13 @@ export function openNeighbors(): void {
               { class: 'row item-row' },
               h('img', { src: iconURL(g.item) }),
               h('div', { class: 'grow' }, h('div', { class: 'title' }, `${g.qty}× ${nameOf(g.item)}`), h('div', { class: 'sub' }, `from ${g.from.replace('_', ' ')} · ${timeAgo(g.createdAt, S.now())}`)),
-              h('button', { class: 'btn green small', onclick: () => S.claimGift(g.id).then((ok) => ok && toast(`Got ${g.qty}× ${nameOf(g.item)}!`, 'good')) }, 'Принять'),
+              h('button', { class: 'btn green small', onclick: () => S.claimGift(g.id).then((ok) => ok && toast(`Got ${g.qty}× ${nameOf(g.item)}!`, 'good')) }, tr('Принять', 'Accept')),
             ),
           );
         }
       }
       if (s.incoming.length) {
-        body.append(h('div', { class: 'section-title' }, '💌 Запросы от соседей'));
+        body.append(h('div', { class: 'section-title' }, tr('💌 Запросы от соседей', '💌 Neighbor requests')));
         for (const name of s.incoming) {
           const respond = async (accept: boolean) => {
             const { api } = await import('../api');
@@ -826,14 +830,14 @@ export function openNeighbors(): void {
               'div',
               { class: 'row' },
               avatar(name, false),
-              h('div', { class: 'grow' }, h('div', { class: 'title' }, name), h('div', { class: 'sub' }, 'хочет стать вашим соседом')),
-              h('button', { class: 'btn green small', onclick: () => respond(true) }, 'Принять'),
-              h('button', { class: 'btn small', onclick: () => respond(false) }, 'Отклонить'),
+              h('div', { class: 'grow' }, h('div', { class: 'title' }, name), h('div', { class: 'sub' }, tr('хочет стать вашим соседом', 'wants to be your neighbor'))),
+              h('button', { class: 'btn green small', onclick: () => respond(true) }, tr('Принять', 'Accept')),
+              h('button', { class: 'btn small', onclick: () => respond(false) }, tr('Отклонить', 'Decline')),
             ),
           );
         }
       }
-      body.append(h('div', { class: 'section-title' }, `🏡 Your neighbors (${s.friends.length})`));
+      body.append(h('div', { class: 'section-title' }, tr(`🏡 Соседи (${s.friends.length})`, `🏡 Your neighbors (${s.friends.length})`)));
       for (const f of s.friends) {
         body.append(
           h(
@@ -852,7 +856,7 @@ export function openNeighbors(): void {
                   'button',
                   {
                     class: 'btn small',
-                    title: 'Remove from your neighbors',
+                    title: tr('Убрать из списка соседей', 'Remove from your neighbors'),
                     'aria-label': `Remove ${f.username}`,
                     onclick: async () => {
                       if (!confirm(`Remove ${f.username} from your neighbors? Opening their link again brings them back.`)) return;
@@ -866,7 +870,7 @@ export function openNeighbors(): void {
               : h(
                   'button',
                   { class: 'btn pink small', disabled: f.giftSent, onclick: () => openGiftPicker(f.username) },
-                  f.giftSent ? 'Подарок отправлен' : '🎁 Подарок',
+                  f.giftSent ? tr('Подарок отправлен', 'Gift sent') : tr('🎁 Подарок', '🎁 Gift'),
                 ),
             h(
               'button',
@@ -877,17 +881,17 @@ export function openNeighbors(): void {
                   void visit(f.username);
                 },
               },
-              'В гости',
+              tr('В гости', 'Visit'),
             ),
           ),
         );
       }
       if (s.outgoing.length) {
-        body.append(h('div', { class: 'section-title' }, '⏳ Ждём ответа'));
+        body.append(h('div', { class: 'section-title' }, tr('⏳ Ждём ответа', '⏳ Awaiting a reply')));
         body.append(h('div', { class: 'sub', style: { fontWeight: '800', color: 'var(--muted)' } }, s.outgoing.join(', ')));
       }
       if (s.notifications.length) {
-        body.append(h('div', { class: 'section-title' }, '📰 Новости фермы'));
+        body.append(h('div', { class: 'section-title' }, tr('📰 Новости фермы', '📰 Farm news')));
         for (const n of s.notifications.slice(0, 15)) {
           body.append(
             h(
@@ -905,8 +909,8 @@ export function openNeighbors(): void {
 }
 
 export function openGiftPicker(username: string): void {
-  const m = openModal(`Отправить подарок · ${username.replace('_', ' ')}`, { narrow: true });
-  m.body.append(h('div', { class: 'sub', style: { fontWeight: '800', color: 'var(--muted)', marginBottom: '10px' } }, 'Подарки бесплатные. Каждому соседу можно отправить один подарок в день.'));
+  const m = openModal(tr(`Отправить подарок · ${username.replace('_', ' ')}`, `Send gift · ${username.replace('_', ' ')}`), { narrow: true });
+  m.body.append(h('div', { class: 'sub', style: { fontWeight: '800', color: 'var(--muted)', marginBottom: '10px' } }, tr('Подарки бесплатные. Каждому соседу можно отправить один подарок в день.', 'Gifts are free. You can send one gift to each neighbor per day.')));
   const grid = h('div', { class: 'grid' });
   for (const g of GIFT_LIST) {
     grid.append(
@@ -933,11 +937,15 @@ export function dailyAvailable(): boolean {
 
 export function openFarmhouse(): void {
   // Built once, outside the live re-render, so typing isn't wiped by the next refresh.
-  const nameInput = h('input', { class: 'field', value: S.state.name, maxlength: 24 });
+  const oldDefault = S.state.name === `${S.username}'s Farm`;
+  const nameInput = h('input', {
+    class: 'field', value: oldDefault ? '' : S.state.name, placeholder: tr('Введите название', 'Enter a name'),
+    'aria-label': tr('Название фермы', 'Farm name'), maxlength: 24,
+  });
   const top = h(
     'div',
     null,
-    h('div', { class: 'section-title' }, '🏡 Название фермы'),
+    h('div', { class: 'section-title' }, tr('🏡 Название фермы', '🏡 Farm name')),
     h(
       'div',
       { class: 'inline' },
@@ -947,15 +955,16 @@ export function openFarmhouse(): void {
         {
           class: 'btn',
           onclick: () => {
-            if (S.dispatch({ type: 'rename', name: nameInput.value })) toast('Название фермы изменено!', 'good');
+            if (S.dispatch({ type: 'rename', name: nameInput.value })) toast(tr('Название фермы изменено!', 'Farm renamed!'), 'good');
           },
         },
-        'Переименовать',
+        tr('Переименовать', 'Rename'),
       ),
     ),
+    languagePicker(() => S.saveBeforeReload()),
   );
   liveModal(
-    'Дом фермера',
+    tr('Дом фермера', 'Farmhouse'),
     (body) => {
       const st = S.state;
       const charm = farmCharm(st);
@@ -966,7 +975,7 @@ export function openFarmhouse(): void {
       const streak = st.daily.last === utcDay(S.now() - 86_400_000) ? st.daily.streak + 1 : 1;
       const bonus = dailyBonus(streak, stars);
       body.append(
-        h('div', { class: 'section-title' }, '☀️ Ежедневный бонус'),
+        h('div', { class: 'section-title' }, tr('☀️ Ежедневный бонус', '☀️ Daily bonus')),
         h(
           'div',
           { class: 'row' },
@@ -974,8 +983,8 @@ export function openFarmhouse(): void {
           h(
             'div',
             { class: 'grow' },
-            h('div', { class: 'title' }, dailyAvailable() ? `Бонус за день №${streak} готов!` : 'Загляните завтра!'),
-            h('div', { class: 'sub' }, `Дней подряд: ${st.daily.streak} · чем уютнее ферма, тем больше бонус`),
+            h('div', { class: 'title' }, dailyAvailable() ? tr(`Бонус за день №${streak} готов!`, `Day ${streak} bonus is ready!`) : tr('Загляните завтра!', 'Come back tomorrow!')),
+            h('div', { class: 'sub' }, tr(`Дней подряд: ${st.daily.streak} · чем уютнее ферма, тем больше бонус`, `Streak: ${st.daily.streak} days · more charm raises the bonus`)),
           ),
           dailyAvailable()
             ? h(
@@ -985,11 +994,11 @@ export function openFarmhouse(): void {
                   onclick: () => {
                     if (S.dispatch({ type: 'claimDaily' })) {
                       confetti(50);
-                      toast(`Ежедневный бонус: +${bonus.coins} монет, +${bonus.xp} опыта`, 'good');
+                      toast(tr(`Ежедневный бонус: +${bonus.coins} монет, +${bonus.xp} опыта`, `Daily bonus: +${bonus.coins} coins, +${bonus.xp} XP`), 'good');
                     }
                   },
                 },
-                'Забрать ',
+                tr('Забрать ', 'Claim '),
                 coin(),
                 fmtNum(bonus.coins),
               )
@@ -998,7 +1007,7 @@ export function openFarmhouse(): void {
       );
 
       body.append(
-        h('div', { class: 'section-title' }, '💗 Уют'),
+        h('div', { class: 'section-title' }, tr('💗 Уют', '💗 Charm')),
         h(
           'div',
           { class: 'row' },
@@ -1006,8 +1015,8 @@ export function openFarmhouse(): void {
           h(
             'div',
             { class: 'grow' },
-            h('div', { class: 'title' }, `${tier.title} · уют ${charm}`),
-            h('div', { class: 'sub' }, nextTier ? `${nextTier.min - charm} more charm for “${nextTier.title}”` : 'На вашей ферме уже максимально уютно!'),
+            h('div', { class: 'title' }, tr(`${tier.title} · уют ${charm}`, `${tier.title} · charm ${charm}`)),
+            h('div', { class: 'sub' }, nextTier ? `${nextTier.min - charm} more charm for “${nextTier.title}”` : tr('На вашей ферме уже максимально уютно!', 'Your farm is as charming as it can be!')),
             nextTier ? h('div', { class: 'progress' }, h('div', { style: { width: `${((charm - tier.min) / (nextTier.min - tier.min)) * 100}%` } })) : null,
           ),
         ),
@@ -1015,39 +1024,39 @@ export function openFarmhouse(): void {
 
       const stat = (v: number | string, k: string) => h('div', { class: 'stat' }, h('div', { class: 'v' }, typeof v === 'number' ? fmtNum(v) : v), h('div', { class: 'k' }, k));
       body.append(
-        h('div', { class: 'section-title' }, '📊 Статистика фермы'),
+        h('div', { class: 'section-title' }, tr('📊 Статистика фермы', '📊 Farm stats')),
         h(
           'div',
           { class: 'stat-grid' },
-          stat(st.level, 'Уровень'),
-          stat(`${st.size}×${st.size}`, 'Размер фермы'),
-          stat(st.stats.harvest ?? 0, 'Собрано урожая'),
-          stat(st.stats.collect ?? 0, 'Собрано продуктов'),
-          stat(st.stats.craft ?? 0, 'Изготовлено предметов'),
-          stat(st.stats.help ?? 0, 'Случаи помощи соседям'),
-          stat(Object.values(st.objects).filter((o) => o.kind === 'deco').length, 'Украшения'),
-          stat(st.quests.completed.length, 'Выполнено заданий'),
+          stat(st.level, tr('Уровень', 'Level')),
+          stat(`${st.size}×${st.size}`, tr('Размер фермы', 'Farm size')),
+          stat(st.stats.harvest ?? 0, tr('Собрано урожая', 'Crops harvested')),
+          stat(st.stats.collect ?? 0, tr('Собрано продуктов', 'Goods collected')),
+          stat(st.stats.craft ?? 0, tr('Изготовлено предметов', 'Items crafted')),
+          stat(st.stats.help ?? 0, tr('Случаи помощи соседям', 'Neighbors helped')),
+          stat(Object.values(st.objects).filter((o) => o.kind === 'deco').length, tr('Украшения', 'Decorations')),
+          stat(st.quests.completed.length, tr('Выполнено заданий', 'Quests completed')),
         ),
       );
 
       body.append(
-        h('div', { class: 'section-title' }, '❓ Как играть'),
+        h('div', { class: 'section-title' }, tr('❓ Как играть', '❓ How to play')),
         h(
           'ul',
           { class: 'help-list' },
-          h('li', null, forFingers('Купите семена на рынке или нажмите на пустую грядку. Нажмите на грядки или проведите по ним, чтобы посеять.')),
-          h('li', null, forFingers('Нажимайте на созревшие культуры, животных и деревья или проводите по ферме с корзиной 🧺.')),
-          h('li', null, 'Если вовремя не собрать урожай, он увянет. Соседи могут помочь его спасти.'),
-          h('li', null, 'Стройте мастерские, чтобы делать из урожая более дорогие товары.'),
-          h('li', null, 'Украшения делают ферму уютнее ⭐ и увеличивают ежедневный бонус.'),
-          h('li', null, 'Сезонные украшения продаются во время соответствующего праздника.'),
-          h('li', null, 'В гостях у соседей можно поливать, удобрять и кормить животных, получая монеты и опыт.'),
-          h('li', null, isTouch() ? 'Перемещайтесь инструментом «Рука» или двумя пальцами. Сводите и разводите пальцы для изменения масштаба.' : 'Перемещайтесь инструментом «Рука», правой кнопкой или WASD и стрелками. Колесо меняет масштаб, R поворачивает, Esc отменяет действие.'),
+          h('li', null, forFingers(tr('Купите семена на рынке или нажмите на пустую грядку. Нажмите на грядки или проведите по ним, чтобы посеять.', 'Buy seeds at the market or tap an empty plot. Tap or drag over plots to sow.'))),
+          h('li', null, forFingers(tr('Нажимайте на созревшие культуры, животных и деревья или проводите по ферме с корзиной 🧺.', 'Tap ripe crops, animals, and trees, or drag the basket 🧺 across the farm.'))),
+          h('li', null, tr('Если вовремя не собрать урожай, он увянет. Соседи могут помочь его спасти.', 'Crops wilt if left too long. Neighbors can help save them.')),
+          h('li', null, tr('Стройте мастерские, чтобы делать из урожая более дорогие товары.', 'Build workshops to make more valuable goods from your harvest.')),
+          h('li', null, tr('Украшения делают ферму уютнее ⭐ и увеличивают ежедневный бонус.', 'Decorations boost charm ⭐ and raise your daily bonus.')),
+          h('li', null, tr('Сезонные украшения продаются во время соответствующего праздника.', 'Seasonal decorations are available during their festival.')),
+          h('li', null, tr('В гостях у соседей можно поливать, удобрять и кормить животных, получая монеты и опыт.', 'Visit neighbors to water, fertilize, or feed animals and earn coins and XP.')),
+          h('li', null, isTouch() ? tr('Перемещайтесь инструментом «Рука» или двумя пальцами. Сводите и разводите пальцы для изменения масштаба.', 'Use the Hand tool or two fingers to pan. Pinch to zoom.') : tr('Перемещайтесь инструментом «Рука», правой кнопкой или WASD и стрелками. Колесо меняет масштаб, R поворачивает, Esc отменяет действие.', 'Pan with the Hand tool, the right mouse button, WASD, or arrow keys. Scroll to zoom, press R to rotate, or Esc to cancel.')),
         ),
         h(
           'div',
           { style: { marginTop: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } },
-          h('div', { class: 'sub', style: { fontWeight: '800', color: 'var(--muted)' } }, `Signed in as ${S.username}`),
+          h('div', { class: 'sub', style: { fontWeight: '800', color: 'var(--muted)' } }, S.displayName),
           h(
             'button',
             {
@@ -1057,40 +1066,27 @@ export function openFarmhouse(): void {
                 setTimeout(() => bus.emit('snapshot'), 250);
               },
             },
-            '📸 Сохранить открытку',
+            tr('📸 Сохранить открытку', '📸 Save a postcard'),
           ),
-          h('button', { class: 'btn small green', onclick: () => void shareInvite(S) }, '🔗 Пригласить друга'),
-          S.openId ? h('button', {
-            class: 'btn small',
-            onclick: async (event: MouseEvent) => {
-              const button = event.currentTarget as HTMLButtonElement;
-              button.disabled = true;
-              try {
-                location.assign((await openIdLink()).url);
-              } catch {
-                button.disabled = false;
-                toast('Не удалось подключить OpenID. Попробуйте ещё раз.', 'error');
-              }
-            },
-          }, `Привязать ${S.openId}`) : null,
+          h('button', { class: 'btn small green', onclick: () => void shareInvite(S) }, tr('🔗 Пригласить друга', '🔗 Invite a friend')),
           ...(LOCAL
             ? [
-                h('button', { class: 'btn small', onclick: () => downloadBackup(st.name) }, '💾 Резервная копия'),
+                h('button', { class: 'btn small', onclick: () => downloadBackup(st.name) }, tr('💾 Резервная копия', '💾 Back up')),
                 h(
                   'button',
                   {
                     class: 'btn small',
                     onclick: () => {
-                      if (!confirm('Восстановить резервную копию? Текущая ферма будет заменена фермой из файла.')) return;
+                      if (!confirm(tr('Восстановить резервную копию? Текущая ферма будет заменена фермой из файла.', 'Restore a backup? The farm in the file will replace the current farm.'))) return;
                       pickBackup()
                         .then(() => location.reload())
                         .catch((err) => toast((err as Error).message, 'error'));
                     },
                   },
-                  '📂 Восстановить',
+                  tr('📂 Восстановить', '📂 Restore'),
                 ),
               ]
-            : [h('button', { class: 'btn small', onclick: () => S.logout() }, 'Выйти')]),
+            : [h('button', { class: 'btn small', onclick: () => S.logout() }, tr('Выйти', 'Sign out'))]),
         ),
       );
     },
@@ -1109,7 +1105,7 @@ export function showLevelUp(level: number): void {
   for (const b of BUILDING_LIST) if (b.level === level && !b.starter) unlocks.push({ img: artURL(`building:${b.id}`), name: nameOf(b.id) });
   for (const d of DECORATION_LIST) if (d.level === level && !d.event && !d.reward) unlocks.push({ img: artURL(`deco:${d.id}`), name: d.name });
   const exp = nextExpansion(S.state.size);
-  const m = openModal('Новый уровень!', { narrow: true });
+  const m = openModal(tr('Новый уровень!', 'Level up!'), { narrow: true });
   m.body.append(
     h(
       'div',
@@ -1118,18 +1114,18 @@ export function showLevelUp(level: number): void {
       h(
         'div',
         { style: { fontWeight: '900', marginTop: '6px' } },
-        'Бонус: ',
+        tr('Бонус: ', 'Bonus: '),
         coin(),
         fmtNum(levelUpReward(level)),
-        level >= GIFT_LEVEL_FROM ? h('span', null, ' + ', h('img', { class: 'ico', src: iconURL(MYSTERY_GIFT), alt: '' }), ' Подарок с сюрпризом') : null,
+        level >= GIFT_LEVEL_FROM ? h('span', null, ' + ', h('img', { class: 'ico', src: iconURL(MYSTERY_GIFT), alt: '' }), tr(' Подарок с сюрпризом', ' Mystery gift')) : null,
       ),
-      unlocks.length ? h('div', { class: 'section-title', style: { justifyContent: 'center' } }, 'Новое на рынке') : null,
+      unlocks.length ? h('div', { class: 'section-title', style: { justifyContent: 'center' } }, tr('Новое на рынке', 'New at the market')) : null,
       !unlocks.length && level >= GIFT_LEVEL_FROM
-        ? h('div', { class: 'muted small center' }, 'Вы открыли весь рынок! За каждый новый уровень в амбаре будет ждать подарок.')
+        ? h('div', { class: 'muted small center' }, tr('Вы открыли весь рынок! За каждый новый уровень в амбаре будет ждать подарок.', 'You\'ve unlocked the whole market! Every new level brings a gift to your barn.'))
         : null,
       h('div', { class: 'unlocks' }, ...unlocks.slice(0, 12).map((u) => h('div', null, h('img', { src: u.img }), h('div', null, u.name)))),
-      exp && exp.level === level ? h('div', { style: { fontWeight: '900', margin: '6px 0' } }, `🗺️ You can now expand to ${exp.size}×${exp.size}!`) : null,
-      h('button', { class: 'btn green big', onclick: () => m.close() }, 'Ура!'),
+      exp && exp.level === level ? h('div', { style: { fontWeight: '900', margin: '6px 0' } }, tr(`🗺️ Теперь можно расширить ферму до ${exp.size}×${exp.size}!`, `🗺️ You can now expand to ${exp.size}×${exp.size}!`)) : null,
+      h('button', { class: 'btn green big', onclick: () => m.close() }, tr('Ура!', 'Hooray!')),
     ),
   );
   confetti(100);
@@ -1155,7 +1151,7 @@ export function claimableRibbons(): number {
 
 function renderRibbons(body: HTMLElement): void {
   const st = S.state;
-  body.append(h('div', { class: 'sub', style: { fontWeight: '800', color: 'var(--muted)', marginBottom: '10px' } }, 'За успехи на ферме вы получаете жёлтые, белые, красные и синие ленты!'));
+  body.append(h('div', { class: 'sub', style: { fontWeight: '800', color: 'var(--muted)', marginBottom: '10px' } }, tr('За успехи на ферме вы получаете жёлтые, белые, красные и синие ленты!', 'Earn yellow, white, red, and blue ribbons as you achieve farm milestones.')));
   for (const r of RIBBON_LIST) {
     const tier = st.ribbons?.[r.id] ?? 0;
     const value = st.stats[r.stat] ?? 0;
@@ -1201,8 +1197,8 @@ export function openCatalog(start?: string): void {
   let view = start ?? (claimableRibbons() ? 'ribbons' : (CATALOG_TABS.find((t) => (t.badge?.() ?? 0) > 0)?.id ?? 'catalog'));
   const tabs = tabsBar<string>(
     [
-      { id: 'catalog', label: '📖 Каталог украшений' },
-      { id: 'ribbons', label: '🎀 Ленты' },
+      { id: 'catalog', label: tr('📖 Каталог украшений', '📖 Decoration catalog') },
+      { id: 'ribbons', label: tr('🎀 Ленты', '🎀 Ribbons') },
       ...CATALOG_TABS.map((t) => ({ id: t.id, label: t.label })),
     ],
     view,
@@ -1212,7 +1208,7 @@ export function openCatalog(start?: string): void {
     },
   );
   const m = liveModal(
-    'Коллекции',
+    tr('Коллекции', 'Collections'),
     (body) => {
       if (view === 'ribbons') return renderRibbons(body);
       const extra = CATALOG_TABS.find((t) => t.id === view);
@@ -1227,7 +1223,7 @@ export function openCatalog(start?: string): void {
           h(
             'div',
             { class: 'grow' },
-            h('div', { class: 'title' }, `${have} / ${total} decorations collected`),
+            h('div', { class: 'title' }, tr(`Собрано украшений: ${have} / ${total}`, `${have} / ${total} decorations collected`)),
             h('div', { class: 'progress' }, h('div', { style: { width: `${(have / total) * 100}%` } })),
           ),
         ),
@@ -1257,7 +1253,7 @@ export function openCatalog(start?: string): void {
         grid.append(
           h(
             'div',
-            { class: `card${got ? '' : ' unknown'}`, title: got ? d.name : 'Пока не собрано' },
+            { class: `card${got ? '' : ' unknown'}`, title: got ? d.name : tr('Пока не собрано', 'Nothing collected yet') },
             h('div', { class: 'art' }, h('img', { src: artURL(`deco:${d.id}`), loading: 'lazy' })),
             h('div', { class: 'name' }, got ? d.name : '???'),
             h('div', { class: 'meta' }, d.event ? `${EVENTS[d.event]?.name ?? ''}` : got ? `💗 ${d.charm}` : `Lv ${d.level}`),

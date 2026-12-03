@@ -199,14 +199,9 @@ img.ico {
   font-weight: 700;
 }
 
-.auth-tabs {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-
-.auth-tabs button {
-  flex: 1;
+.auth-card .language-picker {
+  justify-content: center;
+  margin-top: 12px;
 }
 
 .field {
@@ -1964,13 +1959,6 @@ img.ico {
 .auth-card {
   position: relative;
   z-index: 2;
-}
-
-.auth-tabs .btn.tab.active {
-  --bf: #7fd05e;
-  --bl: #4f9a3c;
-  --bt: #fff;
-  text-shadow: 0 1px 0 rgba(47, 98, 33, 0.55);
 }
 
 /* ---------- halloween & ribbons ---------- */
