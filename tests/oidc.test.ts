@@ -110,6 +110,7 @@ test('Yandex-only sign-in uses PKCE and only accepts a profile for the configure
 
   let authorization: URL;
   let profileClient = 'wrong-client';
+  let profileName: string | undefined = 'Мария';
   const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const url = String(input);
     if (url === 'https://oauth.yandex.ru/token') {
@@ -123,7 +124,7 @@ test('Yandex-only sign-in uses PKCE and only accepts a profile for the configure
     if (url === 'https://login.yandex.ru/info?format=json') {
       expect(new Headers(init?.headers).get('Authorization')).toBe('OAuth yandex-token');
       return Response.json({
-        client_id: profileClient, id: '12345', login: 'yandex.farmer', first_name: 'Мария', default_email: 'not-saved@example.org',
+        client_id: profileClient, id: '12345', login: 'yandex.farmer', first_name: profileName, default_email: 'not-saved@example.org',
       });
     }
     return actualFetch(input, init);
@@ -135,6 +136,7 @@ test('Yandex-only sign-in uses PKCE and only accepts a profile for the configure
     expect(authorization.origin).toBe('https://oauth.yandex.ru');
     expect(authorization.searchParams.get('code_challenge_method')).toBe('S256');
     expect(authorization.searchParams.has('nonce')).toBe(false);
+    expect(authorization.searchParams.has('scope')).toBe(false);
     const redirect = '/api/auth/oidc/callback?code=yandex-code&state=' + authorization.searchParams.get('state');
     return send(redirect, { headers: { Cookie: cookie(start, 'farm_oidc') } });
   };
@@ -171,8 +173,10 @@ test('Yandex-only sign-in uses PKCE and only accepts a profile for the configure
       body: JSON.stringify({ actions: [{ type: 'rename', name: 'Тихий луг', t: Date.now() }] }),
     });
     expect((await renamed.json()).state.name).toBe('Тихий луг');
+    profileName = undefined;
     const back = await signIn();
     const withCustomName = await (await send('/api/me', { headers: { Cookie: cookie(back, 'farm_session') } })).json();
+    expect(withCustomName.user).toEqual(firstMe.user);
     expect(withCustomName.state.name).toBe('Тихий луг');
   } finally {
     fetchMock.mockRestore();

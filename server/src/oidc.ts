@@ -119,7 +119,8 @@ export function mountOpenId(
     res.cookie(ATTEMPT_COOKIE, browserKey, { ...cookie, maxAge: ATTEMPT_MS });
     return oidc.buildAuthorizationUrl(config, {
       redirect_uri: redirectUri.href,
-      ...(options.oauthProfile ? { scope: 'login:info' } : { scope: 'openid profile', nonce }),
+      // Yandex applies the permissions configured on the OAuth application when scope is omitted.
+      ...(options.oauthProfile ? {} : { scope: 'openid profile', nonce }),
       state,
       code_challenge: challenge,
       code_challenge_method: 'S256',
