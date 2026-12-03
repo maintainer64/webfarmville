@@ -47,7 +47,7 @@ async function signIn(invite: FarmSnapshot | null, inviteHash: string): Promise<
 /** Keep the game on the device so it opens fast and can be added to a home screen. */
 function registerServiceWorker(): void {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {}));
 }
 
 async function start(): Promise<void> {

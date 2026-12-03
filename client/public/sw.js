@@ -2,13 +2,13 @@
 // instantly (and while offline). Pages are fetched fresh when there's a
 // connection; the hashed build files and fonts are kept once fetched. The farm
 // server (/api) is never cached.
-const CACHE = 'meadowbrook-v1';
+const CACHE = 'meadowbrook-v2';
 const SHELL = ['./', 'favicon.ico', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon-64.png'];
 
 // The shell, plus the build files the page links to, so the very first visit is enough to play offline.
 async function precache() {
   const cache = await caches.open(CACHE);
-  await cache.addAll(SHELL);
+  await cache.addAll(SHELL.map((url) => new Request(url, { cache: 'reload' })));
   const html = await (await cache.match('./'))?.text();
   const assets = [...(html ?? '').matchAll(/(?:src|href)="\.?\/?(assets\/[^"]+)"/g)].map((m) => m[1]);
   await cache.addAll(assets);
@@ -30,7 +30,7 @@ self.addEventListener('activate', (e) => {
 async function fresh(req, fallback) {
   const cache = await caches.open(CACHE);
   try {
-    const res = await fetch(req);
+    const res = await fetch(req, fallback ? { cache: 'no-cache' } : undefined);
     if (res.ok) cache.put(fallback ?? req, res.clone());
     return res;
   } catch (err) {

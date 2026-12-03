@@ -53,7 +53,7 @@ function titleScenery(): HTMLElement[] {
 /** Shows the login/register screen and resolves once the player is signed in. */
 export function showAuth(invite?: FarmSnapshot | null, options: AuthOptions = {}, inviteHash = ''): Promise<MePayload> {
   return new Promise((resolve) => {
-    const passwordAllowed = LOCAL || options.password !== false;
+    const passwordAllowed = LOCAL || options.password === true;
     let mode: 'login' | 'register' = 'register';
     const user = h('input', { class: 'field', placeholder: 'Имя игрока', autocomplete: 'username', maxlength: 16 });
     const pass = h('input', {

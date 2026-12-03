@@ -17,8 +17,16 @@ const app = createApp(db, { allEvents, openId: openIdFromEnv(process.env) });
 // In production, serve the built client from the same origin.
 const clientDist = path.resolve(here, '../../client/dist');
 if (existsSync(clientDist)) {
-  app.use(express.static(clientDist, { maxAge: '1h', index: 'index.html' }));
-  app.get(/^\/(?!api\/).*/, (_req, res) => res.sendFile(path.join(clientDist, 'index.html')));
+  app.use(express.static(clientDist, {
+    maxAge: '1h',
+    index: 'index.html',
+    setHeaders: (res, file) => {
+      if (file.endsWith('.html') || path.basename(file) === 'sw.js') res.setHeader('Cache-Control', 'no-cache');
+    },
+  }));
+  app.get(/^\/(?!api\/).*/, (_req, res) => {
+    res.set('Cache-Control', 'no-cache').sendFile(path.join(clientDist, 'index.html'));
+  });
 }
 
 app.listen(port, () => {
